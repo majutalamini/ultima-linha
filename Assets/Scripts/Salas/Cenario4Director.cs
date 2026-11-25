@@ -9,10 +9,10 @@ namespace UltimaLinha.Salas
 {
     /// <summary>
     /// Cenário 4 — a sala de controle, para reativar o trem.
-    /// Puzzle: três alavancas (no chão, na passarela e em cima do gerador) precisam ficar levantadas. O painel tem
-    /// quatro encaixes: a quarta alavanca não está aqui (está com o chefe, no Cenário 5).
-    /// A porta só abre com energia (as 3 alavancas) e com a chave, que está numa gaveta com cadeado de 4 números.
-    /// A senha é a hora em que o relógio da parede parou (04:17), dita num bilhete preso na parede.
+    /// Puzzle: três alavancas (no chão, na passarela e em cima do gerador) ligam o gerador. A quarta alavanca está
+    /// numa gaveta com cadeado de 4 números (a hora em que o relógio parou, 04:17, dita num bilhete). Gerador e gaveta
+    /// podem vir em qualquer ordem; com os dois, a alavanca vai no 4º encaixe e abre o painel de luzes
+    /// (LuzesPainelUI). Com as quatro luzes acesas, a porta abre.
     /// </summary>
     public class Cenario4Director : MonoBehaviour
     {
@@ -31,6 +31,11 @@ namespace UltimaLinha.Salas
         public ExitDoor door;
         public DigitLockUI lockUI;
         public string code = "0417";
+        public LuzesPainelUI lightsPanel;
+        [Tooltip("A alavanca deitada dentro da gaveta aberta: some quando o Kai a pega.")]
+        public GameObject leverInDrawer;
+        [Tooltip("A alavanca que aparece no 4º encaixe depois de colocada.")]
+        public GameObject leverInSocket;
 
         [Header("O relógio (04:17)")]
         [Tooltip("Vermelho que cobre a tela enquanto o Souta fala do relógio.")]
@@ -65,7 +70,9 @@ namespace UltimaLinha.Salas
 
         [Header("Objetivos")]
         public string objectivePower = "Reative a energia: deixe as alavancas levantadas.";
-        public string objectiveKey = "Ache a chave da porta. A gaveta da mesa tem um cadeado.";
+        public string objectiveKey = "Ache a quarta alavanca. A gaveta da mesa tem um cadeado.";
+        public string objectiveSocket = "Coloque a quarta alavanca no encaixe do painel de energia.";
+        public string objectivePanel = "Acenda as quatro luzes do painel de energia.";
         public string objectiveDoor = "Abra a porta da sala.";
         public string objectiveClock = "Olhe o relógio da parede: a senha é a hora em que ele parou.";
         public string objectiveCode = "Abra a gaveta: a senha é 04:17, sem os dois pontos.";
@@ -83,13 +90,17 @@ namespace UltimaLinha.Salas
         public List<DialogueLine> doorNoPower = new List<DialogueLine>();
         public List<DialogueLine> doorNoKey = new List<DialogueLine>();
         public List<DialogueLine> doorUnlocked = new List<DialogueLine>();
+        public List<DialogueLine> socketNoPower = new List<DialogueLine>();
+        public List<DialogueLine> socketNoLever = new List<DialogueLine>();
+        public List<DialogueLine> socketPlaced = new List<DialogueLine>();
+        public List<DialogueLine> panelSolved = new List<DialogueLine>();
 
         [Header("Fim do cenário (enquanto o Cenário 5 não existe)")]
         public string endTitle = "FIM DO CENÁRIO 4";
         public string endSubtitle = "O escritório ainda está sendo construído.";
 
         Vector2 previousGravity;
-        bool introDone, leaving, powered, hasKey, drawerDone, halfSaid, clockSeen, noteRead, clockScene;
+        bool introDone, leaving, powered, hasLever, drawerDone, halfSaid, clockSeen, noteRead, clockScene, placed, solved;
         int raised;
 
         void Awake()
@@ -109,19 +120,19 @@ namespace UltimaLinha.Salas
         IEnumerator Start()
         {
             bool continuing = GameSave.BeginScene(SceneManager.GetActiveScene().name);
-            hasKey = continuing && GameSave.Has("chave");
+            hasLever = continuing && GameSave.Has("chave"); // a marca "chave" agora quer dizer a 4ª alavanca (mantida para saves antigos)
             if (player) player.controlEnabled = false;
 
             foreach (var l in levers)
                 if (l) l.Raised += OnLeverRaised;
-            if (emptySocket) emptySocket.Presented += OnSocket;
+            if (emptySocket) emptySocket.Intercept = OnSocket;
             if (drawer) drawer.Intercept = OnDrawerInteract;
             if (clock) clock.Presented += OnClock;
             if (note) note.Presented += (s, first) =>
             {
                 noteRead = true;
                 GameSave.Mark("bilhete");
-                if (!clockSeen && !hasKey && Hud.Instance) Hud.Instance.SetObjective(objectiveClock);
+                if (Hud.Instance) Hud.Instance.SetObjective(CurrentObjective());
             };
             if (lockUI) lockUI.Submitted += OnCodeSubmitted;
             if (door)
@@ -135,8 +146,13 @@ namespace UltimaLinha.Salas
             {
                 noteRead = GameSave.Has("bilhete");
                 clockSeen = GameSave.Has("relogio");
-                drawerDone = hasKey;
+                drawerDone = hasLever;
                 if (drawerDone && drawer && drawer.openVisual) drawer.openVisual.SetActive(true);
+                if (leverInDrawer) leverInDrawer.SetActive(false);
+                placed = hasLever && GameSave.Has("encaixe");
+                solved = placed && GameSave.Has("painel");
+                if (placed && leverInSocket) leverInSocket.SetActive(true);
+                if (solved && door) door.Unlock();
                 for (int i = 0; i < levers.Length; i++)
                     if (levers[i] && GameSave.Has("alavanca" + i)) { levers[i].SetUpInstant(); raised++; }
                 if (levers.Length > 0 && raised >= levers.Length) PowerOnInstant();
@@ -168,11 +184,13 @@ namespace UltimaLinha.Salas
 
         string CurrentObjective()
         {
-            if (!powered) return objectivePower;
-            if (hasKey) return objectiveDoor;
+            // gerador e gaveta em qualquer ordem; o painel de luzes só depois dos dois
+            if (solved) return objectiveDoor;
+            if (placed) return objectivePanel;
+            if (hasLever) return powered ? objectiveSocket : objectivePower;
             if (clockSeen) return objectiveCode;
             if (noteRead) return objectiveClock;
-            return objectiveKey;
+            return powered ? objectiveKey : objectivePower;
         }
 
         /// <summary>Energia já ligada (jogo continuado): luz acesa, gerador zumbindo, porta âmbar.</summary>
@@ -252,12 +270,65 @@ namespace UltimaLinha.Salas
             yield return new WaitForSeconds(1.0f);
             yield return SayAndWait(powerOn);
             if (player) player.controlEnabled = true;
-            if (Hud.Instance) Hud.Instance.SetObjective(hasKey ? objectiveDoor : (clockSeen ? objectiveCode : objectiveKey));
+            if (Hud.Instance) Hud.Instance.SetObjective(CurrentObjective());
         }
 
-        void OnSocket(ObjectSpot spot, bool firstTime)
+        // ---------- 4º encaixe e painel de luzes ----------
+
+        bool OnSocket(ObjectSpot spot)
         {
-            if (sfx && emptyClip) sfx.PlayOneShot(emptyClip, 0.6f);
+            if (solved) return false; // fala normal do encaixe
+            if (!hasLever)
+            {
+                if (sfx && emptyClip) sfx.PlayOneShot(emptyClip, 0.6f);
+                Say(socketNoLever);
+                return true;
+            }
+            if (!powered)
+            {
+                if (sfx && emptyClip) sfx.PlayOneShot(emptyClip, 0.6f);
+                Say(socketNoPower);
+                return true;
+            }
+            if (!placed) StartCoroutine(PlaceLever());
+            else OpenPanel();
+            return true;
+        }
+
+        IEnumerator PlaceLever()
+        {
+            placed = true;
+            GameSave.Mark("encaixe");
+            if (player) player.controlEnabled = false;
+            if (sfx && keyClip) sfx.PlayOneShot(keyClip);
+            if (leverInSocket) leverInSocket.SetActive(true);
+            yield return new WaitForSeconds(0.4f);
+            yield return SayAndWait(socketPlaced);
+            if (Hud.Instance) Hud.Instance.SetObjective(CurrentObjective());
+            OpenPanel();
+        }
+
+        void OpenPanel()
+        {
+            if (!lightsPanel) { OnPanelSolved(); return; }
+            lightsPanel.Open(OnPanelSolved);
+        }
+
+        void OnPanelSolved()
+        {
+            if (solved) return;
+            solved = true;
+            GameSave.Mark("painel");
+            StartCoroutine(PanelSolvedRoutine());
+        }
+
+        IEnumerator PanelSolvedRoutine()
+        {
+            if (player) player.controlEnabled = false;
+            if (cameraFollow) cameraFollow.Shake(0.05f, 0.8f);
+            yield return new WaitForSeconds(0.4f);
+            yield return SayAndWait(panelSolved);
+            yield return UnlockDoor();
         }
 
         // ---------- Gaveta ----------
@@ -265,14 +336,11 @@ namespace UltimaLinha.Salas
         bool OnDrawerInteract(ObjectSpot spot)
         {
             if (drawerDone || !lockUI) return false; // já aberta: mostra a fala normal
-            if (!clockSeen)
-            {
-                // sem o relógio não há senha: ele é a peça que faz a história andar
-                Say(noteRead ? drawerNeedClock : drawerNoClue);
-                return true;
-            }
+            // o cadeado sempre abre para digitar (antes, sem ter visto o relógio, só vinha uma fala e parecia travado)
             lockUI.Open("0000");
-            if (lockUI.status) lockUI.status.text = "A hora em que o relógio parou.";
+            if (lockUI.status)
+                lockUI.status.text = clockSeen ? "A hora em que o relógio parou."
+                    : noteRead ? "O bilhete fala do relógio da parede." : "Quatro números.";
             return true;
         }
 
@@ -324,7 +392,7 @@ namespace UltimaLinha.Salas
             if (Hud.Instance)
             {
                 Hud.Instance.Toast("Senha da gaveta: 0417");
-                Hud.Instance.SetObjective(hasKey ? (powered ? objectiveDoor : objectivePower) : objectiveCode);
+                Hud.Instance.SetObjective(CurrentObjective());
             }
             if (player) player.controlEnabled = true;
         }
@@ -362,14 +430,16 @@ namespace UltimaLinha.Salas
             drawerDone = true;
             if (drawer && drawer.openVisual) drawer.openVisual.SetActive(true);
             if (sfx && drawerClip) sfx.PlayOneShot(drawerClip);
-            yield return new WaitForSecondsRealtime(0.7f);
-            hasKey = true;
+            if (leverInDrawer) leverInDrawer.SetActive(true);
+            yield return new WaitForSecondsRealtime(1.1f); // dá tempo de ver a alavanca deitada na gaveta
+            hasLever = true;
             GameFlags.Set(GameFlags.Cenario4Key);
             GameSave.Mark("chave");
             if (sfx && keyClip) sfx.PlayOneShot(keyClip);
-            if (Hud.Instance) Hud.Instance.Toast("Chave encontrada.");
+            if (leverInDrawer) leverInDrawer.SetActive(false);
+            if (Hud.Instance) Hud.Instance.Toast("Alavanca encontrada.");
             yield return SayAndWait(drawerOpened);
-            if (Hud.Instance) Hud.Instance.SetObjective(powered ? objectiveDoor : objectivePower);
+            if (Hud.Instance) Hud.Instance.SetObjective(CurrentObjective());
         }
 
         // ---------- Porta ----------
@@ -381,22 +451,19 @@ namespace UltimaLinha.Salas
                 door.FlashLocked();
                 Say(doorNoPower);
             }
-            else if (!hasKey)
-            {
-                door.FlashLocked();
-                Say(doorNoKey);
-            }
             else
             {
-                StartCoroutine(UnlockDoor());
+                // energia sem o painel de luzes: a trava continua fechada
+                door.FlashLocked();
+                Say(doorNoKey);
             }
         }
 
         IEnumerator UnlockDoor()
         {
             if (player) player.controlEnabled = false;
-            if (sfx && keyClip) sfx.PlayOneShot(keyClip);
-            if (Hud.Instance) Hud.Instance.Toast("Você usou a chave.");
+            if (sfx && powerOnClip) sfx.PlayOneShot(powerOnClip, 0.6f);
+            if (Hud.Instance) Hud.Instance.Toast("A trava da porta abriu.");
             yield return new WaitForSeconds(0.6f);
             door.Unlock();
             yield return new WaitForSeconds(0.2f);

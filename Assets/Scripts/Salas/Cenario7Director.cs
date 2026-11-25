@@ -41,6 +41,10 @@ namespace UltimaLinha.Salas
         public Transform trainFront;
         public float trainFrontY = 2.5f;
         public float trainFrontEndY = -2f;
+        [Tooltip("Quadros do trem vindo do túnel (render do Blender, Assets/Art/Cenario7/Trem): pivô no ponto de fuga.")]
+        public Sprite[] trainFrames = new Sprite[0];
+        [Tooltip("Escala dos quadros: o último cabe na boca do túnel e na vala dos trilhos.")]
+        public float trainFrameScale = 1.12f;
 
         [Header("Vala e sangue")]
         [Tooltip("O escuro do fundo da vala (quem cai some atrás dele).")]
@@ -62,6 +66,8 @@ namespace UltimaLinha.Salas
         public CanvasGroup flash;
         public ChoiceUI choice;
         public NewsView news;
+        [Tooltip("sangue_tela_N; vazio = desenhado na hora.")]
+        public Sprite[] bloodScreen = new Sprite[0];
 
         public string menuScene = "MainMenu";
 
@@ -86,6 +92,8 @@ namespace UltimaLinha.Salas
         public List<DialogueLine> confront = new List<DialogueLine>();
         public List<DialogueLine> othersStart = new List<DialogueLine>();
         public List<DialogueLine> soutaPanic = new List<DialogueLine>();
+        [Tooltip("Falas do Souta logo depois que o trem atropela o Ren e antes da briga começar.")]
+        public List<DialogueLine> soutaAfterTrain = new List<DialogueLine>();
         public List<DialogueLine> fightLines = new List<DialogueLine>();
         public List<DialogueLine> fightWon = new List<DialogueLine>();
         [Tooltip("O Kai perdeu a briga: o Souta fica com a arma.")]
@@ -93,7 +101,7 @@ namespace UltimaLinha.Salas
         [Tooltip("Últimas falas antes do Kai pular, depois de perder a briga.")]
         public List<DialogueLine> lostLast = new List<DialogueLine>();
         [Tooltip("Segundos da briga: se a barra não encher a tempo, o Kai perde.")]
-        public float fightSeconds = 7f;
+        public float fightSeconds = 8.5f;
         public List<DialogueLine> pointGun = new List<DialogueLine>();
         public List<DialogueLine> afterShot = new List<DialogueLine>();
         public List<DialogueLine> selfStart = new List<DialogueLine>();
@@ -213,19 +221,59 @@ namespace UltimaLinha.Salas
         {
             yield return SayAndWait(othersStart);
             if (player) player.controlEnabled = false;
+            yield return new WaitForSeconds(0.35f);
 
-            // o empurrão: o Ren cai de costas e some no escuro da vala; a câmera fica na plataforma
+            // o Kai anda até atrás do Ren (com distância limpa para não entrar dentro dele) e o empurra pelas costas
             FaceKai(1f);
-            yield return Aim(0.85f, 0.15f);                      // os braços empurram
-            if (sfx && pushClip) sfx.PlayOneShot(pushClip, 0.8f);
-            StartCoroutine(Aim(0f, 0.6f));
+            if (player && renRig)
+            {
+                ScriptKai(true);
+                yield return WalkKai(renRig.transform.position.x - 1.55f, 2.6f);
+                FaceKai(1f);
+                renRig.facing = 1f;
+                yield return new WaitForSeconds(0.32f);
+            }
+            if (kaiRig) kaiRig.Tocar("empurrao", true);
+            yield return new WaitForSeconds(0.31f); // impacto exato no quadro push_02 (mãos nas costas do Ren)
+            if (sfx && pushClip) sfx.PlayOneShot(pushClip, 0.85f);
+            if (cameraFollow) cameraFollow.Shake(0.06f, 0.25f);
+            StartCoroutine(KaiRecovers());
             yield return FallIntoPit(renRig);
-            yield return new WaitForSeconds(1.0f);
+            // um tempo depois do empurrão: o silêncio da vala e o som distante do trem se aproximando
+            yield return new WaitForSeconds(1.2f);
 
-            // o Souta aponta a arma para o Kai
+            // o Souta aponta a arma e entra em pânico antes do trem passar (garante folga limpa do Kai)
+            FaceKai(-1f);
+            if (souta && player && souta.transform.position.x > player.transform.position.x - 2.6f)
+            {
+                if (souta.rig) souta.rig.Soltar();
+                yield return WalkTo(souta, Mathf.Max(2.2f, player.transform.position.x - 3.0f), 3.4f);
+            }
             if (souta && souta.rig) { souta.rig.facing = 1f; souta.rig.Tocar("gun", true); }
+            if (trainRumble)
+            {
+                trainRumble.loop = false;
+                trainRumble.volume = 0f;
+                trainRumble.Play();
+                StartCoroutine(FadeAudio(trainRumble, 0.28f, 1.5f));
+            }
+            yield return new WaitForSeconds(0.45f);
             yield return SayAndWait(soutaPanic);
             if (player) player.controlEnabled = false;
+
+            // ao finalizar o diálogo, o trem passa nos trilhos por cima do Ren e o sangue mancha a tela para sempre
+            yield return new WaitForSeconds(0.45f);
+            yield return TrainPassesOverRen();
+            yield return new WaitForSeconds(1.35f);
+
+            // reação chocada do Souta, e então começa a briga pela arma
+            if (souta && souta.rig) { souta.rig.facing = 1f; souta.rig.Tocar("arma", true); }
+            if (soutaAfterTrain != null && soutaAfterTrain.Count > 0)
+            {
+                yield return SayAndWait(soutaAfterTrain);
+                if (player) player.controlEnabled = false;
+                yield return new WaitForSeconds(0.4f);
+            }
 
             // a briga pela arma; se o Kai perde, o fim é o dos trilhos
             yield return FightForGun();
@@ -234,26 +282,28 @@ namespace UltimaLinha.Salas
                 yield return LostFight();
                 yield break;
             }
+            yield return new WaitForSeconds(0.4f);
             yield return SayAndWait(fightWon);
             if (player) player.controlEnabled = false;
 
-            // o Kai empurra o Souta para longe e aponta
+            // o Souta recua assustado e o Kai ergue a arma com calma
             float kaiX = player ? player.transform.position.x : edgeX - 2f;
             if (souta)
             {
                 if (souta.rig) souta.rig.Soltar();
-                yield return WalkTo(souta, kaiX - 2.6f, 4.5f);
+                yield return WalkTo(souta, kaiX - 2.6f, 2.2f);
                 if (souta.rig) souta.rig.facing = 1f;
             }
+            yield return new WaitForSeconds(0.55f);
             FaceKai(-1f);
             if (sfx && cockClip) sfx.PlayOneShot(cockClip);
-            if (kaiRig) kaiRig.Tocar("mira", true);           // a arma já está na mão dele
-            yield return new WaitForSeconds(0.45f);
+            if (kaiRig) kaiRig.Tocar("mira", true);           // a arma sobe devagar
+            yield return new WaitForSeconds(1.0f);
             yield return SayAndWait(pointGun);
             if (player) player.controlEnabled = false;
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(1.05f);
 
-            // o tiro: o Souta é jogado para trás e fica estendido no chão, sangrando
+            // o primeiro tiro: cadenciado, pesado; o Souta cai e a poça cresce
             if (sfx && shotClip) sfx.PlayOneShot(shotClip);
             if (cameraFollow) cameraFollow.Shake(0.14f, 0.35f);
             StartCoroutine(MuzzleFlash());
@@ -262,23 +312,29 @@ namespace UltimaLinha.Salas
                 var img = flash.GetComponent<Image>();
                 if (img) img.color = new Color(1f, 0.95f, 0.85f, 1f);
                 flash.alpha = 0.55f;
-                StartCoroutine(FadeGroup(flash, 0f, 0.35f));
+                StartCoroutine(FadeGroup(flash, 0f, 0.4f));
             }
+            SangueTela.Respinga(0.35f, bloodScreen, -1f); // mais sangue permanente na tela
             yield return SoutaDies();
-            yield return new WaitForSeconds(1.4f);
+            // baixa a mira para o corpo caído no chão antes dos tiros extras
+            yield return new WaitForSeconds(0.45f);
+            if (kaiRig && kaiRig.Tem("miraBaixo")) kaiRig.Tocar("miraBaixo", true);
+            yield return new WaitForSeconds(0.55f);
+            yield return ExtraShots(4);
+            yield return new WaitForSeconds(2.0f);
             if (flash)
             {
                 var img = flash.GetComponent<Image>();
                 if (img) img.color = new Color(0.5f, 0.02f, 0.02f, 1f);
-                StartCoroutine(FadeGroup(flash, 0.22f, 1.5f));
+                StartCoroutine(FadeGroup(flash, 0.22f, 2.0f));
             }
             yield return SayAndWait(afterShot);
             if (player) player.controlEnabled = false;
-            yield return Aim(0f, 0.8f);
+            yield return Aim(0f, 1.2f);
 
             // preto, sirene de polícia e o jornal
-            if (ambience) StartCoroutine(FadeAudio(ambience, 0.15f, 2f));
-            if (Hud.Instance) yield return Hud.Instance.FadeScreen(1f, 2.0f);
+            if (ambience) StartCoroutine(FadeAudio(ambience, 0.15f, 2.4f));
+            if (Hud.Instance) yield return Hud.Instance.FadeScreen(1f, 2.6f);
             yield return Siren(policeClip);
             yield return ShowNews(policeChannel, policeHeadline, policeBody, policeTicker, policePhoto, policeCaption);
             yield return TheEnd(endSubtitleOthers);
@@ -349,11 +405,11 @@ namespace UltimaLinha.Salas
                 cameraFollow.target = olho;
             }
 
-            // o pulo: o Kai se joga nos trilhos e some no escuro da vala
+            // o pulo: o Kai se joga nos trilhos e some no escuro da vala (o corpo não aparece)
             yield return KaiJumps();
             // o maquinista vê e puxa o freio, mas o trem sai do túnel e passa por cima
             if (sfx && brakeClip) { sfx.PlayOneShot(brakeClip, 0.8f); brakeEnd = Time.time + brakeClip.length; }
-            yield return TrainRunsOver();
+            yield return TrainRunsOver(trainFront, headlight, trainFrontY, trainFrontEndY, 1f);
 
             // preto: o som do trem passando por cima continua no escuro
             if (Hud.Instance && Hud.Instance.fader) Hud.Instance.fader.alpha = 1f;
@@ -373,104 +429,212 @@ namespace UltimaLinha.Salas
 
         bool fightWonByKai;
 
-        /// <summary>O Kai avança no Souta e os dois brigam pela arma. Apertar E (ou Espaço) ganha força e o Souta puxa
-        /// de volta; no meio da briga a arma dispara. Se a barra não encher em fightSeconds (ou esvaziar), o Kai perde.</summary>
+        /// <summary>O Kai avança no Souta e os dois brigam pela arma com poses acopladas (mãos na arma, pés no chão).
+        /// Apertar E / Espaço / clique puxa a arma com reação imediata; o Souta resiste forte e puxa de volta.
+        /// No meio da briga a arma dispara para o alto. Se a barra não encher em fightSeconds (ou esvaziar), o Kai perde.</summary>
         IEnumerator FightForGun()
         {
             fightWonByKai = false;
             if (!souta || !player) yield break;
             var srig = souta.rig;
             float sx = souta.transform.position.x;
-            // o Kai corre para cima dele
+            float kaiY = player.transform.position.y, soutaY = souta.transform.position.y;
+
+            // o Kai avança firme até o ponto exato de agarre na arma
             ScriptKai(true);
             FaceKai(-1f);
             if (kaiRig) kaiRig.Tocar("empurra", true);
-            yield return WalkKai(sx + 0.95f, 5f, keepPose: true);
-            if (sfx && bodyClip) sfx.PlayOneShot(bodyClip, 0.5f);
-            if (cameraFollow) cameraFollow.Shake(0.08f, 0.25f);
+            float gapClash = FightGaps[2]; // encaixe inicial S0+K2 (mãos do Kai direto no cano, sem sobrepor pernas)
+            float kaiAlvo = Mathf.Min(sx + gapClash, edgeX - 0.75f);
+            float soutaAlvo = kaiAlvo - gapClash;
+            if (soutaAlvo < sx - 0.05f) StartCoroutine(WalkTo(souta, soutaAlvo, 2.8f));
+            yield return WalkKai(kaiAlvo, 3.6f, keepPose: true);
+            yield return new WaitUntil(() => Mathf.Abs(souta.transform.position.x - soutaAlvo) < 0.06f || soutaAlvo >= sx - 0.05f);
+            if (srig) srig.facing = 1f;
+            if (kaiRig) kaiRig.facing = -1f;
+            if (sfx && bodyClip) sfx.PlayOneShot(bodyClip, 0.6f);
+            if (cameraFollow) cameraFollow.Shake(0.09f, 0.28f);
+
+            // trava no primeiro impacto antes da barra aparecer
+            float centerBase = (souta.transform.position.x + player.transform.position.x) * 0.5f;
+            float centerX = centerBase;
+            float currentGap = gapClash;
+            AplicaPoseBriga(2, centerX, 0f, currentGap, kaiY, soutaY, srig);
             Say(fightLines);
+            yield return new WaitForSeconds(0.35f);
 
             var ui = MashBar("APERTE  E  PARA TOMAR A ARMA");
-            float progress = 0.3f, t = 0f;
-            bool fired = false;
-            float kaiBase = player.transform.position.x, soutaBase = souta.transform.position.x;
-            float nextStruggle = 0f;
-            bool lost = false;
+            float progress = 0.28f, t = 0f;
+            bool fired = false, lost = false;
+            float nextStruggle = 0f, shotAt = -9f;
+            float kaiPushTimer = 0f, soutaCycleTimer = 0.30f;
+            bool soutaPullPhase = false;
+            float tugImpulse = 0f, barPop = 0f;
+            int poseAtual = 0;
+
             while (progress < 1f)
             {
-                if (!DialogueBox.IsBusy) t += Time.deltaTime;
-                if (!DialogueBox.IsBusy && InputHelper.AdvancePressed()) progress += 0.075f;
-                if (!DialogueBox.IsBusy) progress -= 0.12f * Time.deltaTime;   // o Souta puxa de volta
+                bool busy = DialogueBox.IsBusy;
+                if (!busy)
+                {
+                    t += Time.deltaTime;
+                    if (InputHelper.AdvancePressed())
+                    {
+                        progress += 0.055f;               // exige ritmo firme e constante no E / clique
+                        kaiPushTimer = 0.18f;
+                        tugImpulse = -0.10f;              // tranco imediato em cima do Souta
+                        barPop = 1f;
+                        if (cameraFollow) cameraFollow.Shake(0.032f, 0.11f);
+                    }
+                    float drain = progress > 0.68f ? 0.25f : 0.21f; // o Souta resiste mais quando está quase perdendo
+                    progress -= drain * Time.deltaTime;
+                }
                 progress = Mathf.Clamp01(progress);
                 if (progress <= 0f) { lost = true; break; }
                 if (t >= fightSeconds)
                 {
-                    // acabou o tempo: o Souta vence e a barra desce até o fim, para o jogador ver que perdeu
                     if (ui.label) ui.label.text = "O SOUTA FICOU COM A ARMA";
                     while (progress > 0f)
                     {
-                        progress = Mathf.MoveTowards(progress, 0f, 0.9f * Time.deltaTime);
+                        progress = Mathf.MoveTowards(progress, 0f, 0.85f * Time.deltaTime);
                         if (ui.fill) ui.fill.fillAmount = progress;
+                        currentGap = Mathf.MoveTowards(currentGap, FightGaps[2], 2.5f * Time.deltaTime);
+                        AplicaPoseBriga(2, centerX, 0f, currentGap, kaiY, soutaY, srig);
                         yield return null;
                     }
-                    yield return new WaitForSeconds(0.5f);
+                    yield return new WaitForSeconds(0.6f);
                     lost = true;
                     break;
                 }
-                // os dois se empurram para lá e para cá
-                float sway = Mathf.Sin(t * 13f) * 0.07f + Mathf.Sin(t * 5.3f) * 0.12f;
-                player.transform.position = new Vector3(kaiBase + sway, player.transform.position.y, 0f);
-                souta.transform.position = new Vector3(soutaBase + sway, souta.transform.position.y, 0f);
-                if (srig) srig.facing = 1f;
-                if (kaiRig) kaiRig.facing = -1f;
-                if (Time.time >= nextStruggle && sfx && struggleClip) { sfx.PlayOneShot(struggleClip, 1f); nextStruggle = Time.time + struggleClip.length * 0.9f; }
-                if (Time.frameCount % 15 == 0 && cameraFollow) cameraFollow.Shake(0.02f + 0.03f * progress, 0.2f);
-                if (!fired && (progress > 0.6f || t > fightSeconds * 0.5f))
+
+                // centro da disputa desliza pela plataforma: quem está perdendo é empurrado para trás (Kai perto da beira!)
+                float targetCenter = centerBase + Mathf.Lerp(0.55f, -0.65f, progress);
+                tugImpulse = Mathf.MoveTowards(tugImpulse, 0f, 1.0f * Time.deltaTime);
+                centerX = Mathf.MoveTowards(centerX, targetCenter, 2.0f * Time.deltaTime);
+
+                // mantém as 3 poses limpas e firmes com as mãos travadas na arma do começo ao fim (sem salto estranho no fim!)
+                bool disparo = fired && t - shotAt < 0.65f;
+                if (disparo)
                 {
-                    // a arma dispara no meio da briga
+                    poseAtual = 3; // ambos com os braços para o alto segurando a arma que disparou
+                }
+                else if (kaiPushTimer > 0f)
+                {
+                    kaiPushTimer -= Time.deltaTime;
+                    poseAtual = 1; // puxão firme e limpo do Kai na arma do Souta
+                }
+                else
+                {
+                    soutaCycleTimer -= Time.deltaTime;
+                    if (soutaCycleTimer <= 0f)
+                    {
+                        soutaPullPhase = !soutaPullPhase;
+                        soutaCycleTimer = Random.Range(0.26f, 0.40f);
+                        if (soutaPullPhase) tugImpulse = 0.07f;
+                    }
+                    poseAtual = soutaPullPhase ? 2 : 0; // alterna entre trava frente-a-frente e Souta puxando de volta
+                }
+
+                // interpola a distância suavemente entre as poses (nunca dá teleporte/tranco brusco)
+                currentGap = Mathf.MoveTowards(currentGap, FightGaps[poseAtual], 3.4f * Time.deltaTime);
+                float treme = Mathf.Sin(Time.time * 44f) * (disparo ? 0.016f : 0.010f);
+                AplicaPoseBriga(poseAtual, centerX, tugImpulse + treme, currentGap, kaiY, soutaY, srig);
+
+                if (Time.time >= nextStruggle && sfx && struggleClip)
+                {
+                    sfx.PlayOneShot(struggleClip, 0.9f);
+                    nextStruggle = Time.time + struggleClip.length * 0.95f;
+                }
+                if (!fired && (progress > 0.56f || t > fightSeconds * 0.48f))
+                {
+                    // disparo acidental para o teto no meio da briga
                     fired = true;
+                    shotAt = t;
+                    poseAtual = 3;
+                    AplicaPoseBriga(3, centerX, 0f, currentGap, kaiY, soutaY, srig);
                     if (sfx && shotClip) sfx.PlayOneShot(shotClip, 0.9f);
-                    if (cameraFollow) cameraFollow.Shake(0.16f, 0.4f);
+                    if (cameraFollow) cameraFollow.Shake(0.18f, 0.45f);
+                    StartCoroutine(MuzzleFlashAt(new Vector3(souta.transform.position.x + 0.95f, floorY + 4.05f, 0f)));
                     if (flash)
                     {
                         var img = flash.GetComponent<Image>();
                         if (img) img.color = new Color(1f, 0.95f, 0.85f, 1f);
                         flash.alpha = 0.45f;
-                        StartCoroutine(FadeGroup(flash, 0f, 0.3f));
+                        StartCoroutine(FadeGroup(flash, 0f, 0.35f));
                     }
                 }
-                if (ui.fill) ui.fill.fillAmount = progress;
+                if (ui.fill)
+                {
+                    ui.fill.fillAmount = progress;
+                    barPop = Mathf.MoveTowards(barPop, 0f, 7f * Time.deltaTime);
+                    if (ui.fill.transform.parent)
+                        ui.fill.transform.parent.localScale = Vector3.one * (1f + 0.035f * barPop);
+                }
                 yield return null;
+            }
+
+            EndireitaBriga();
+            if (!lost)
+            {
+                // último puxão firme antes de arrancar a arma
+                AplicaPoseBriga(1, centerX, -0.08f, currentGap, kaiY, soutaY, srig);
+                yield return new WaitForSeconds(0.28f);
             }
             if (lost && ui.fill)
             {
-                // perdeu: mostra a barra vazia por um instante
                 if (ui.label) ui.label.text = "O SOUTA FICOU COM A ARMA";
                 ui.fill.fillAmount = 0f;
-                yield return new WaitForSeconds(0.6f);
+                if (kaiRig) kaiRig.Tocar("briga3", true); // Kai desequilibra para trás
+                if (srig) srig.Tocar("briga0", true);
+                yield return new WaitForSeconds(0.75f);
             }
             if (ui.root) Destroy(ui.root);
-            if (lost)
-            {
-                player.transform.position = new Vector3(kaiBase, player.transform.position.y, 0f);
-                souta.transform.position = new Vector3(soutaBase, souta.transform.position.y, 0f);
-                yield break;                                   // LostFight continua a cena
-            }
+            if (lost) yield break; // LostFight continua a cena
+
             fightWonByKai = true;
-            // o Kai arranca a arma na hora e o Souta é jogado para trás
+            // o Kai arranca a arma e o Souta cambaleia para trás com passos de verdade
             if (sfx && gunDropClip) sfx.PlayOneShot(gunDropClip);
-            if (sfx && bodyClip) sfx.PlayOneShot(bodyClip, 0.6f);
-            if (cameraFollow) cameraFollow.Shake(0.12f, 0.3f);
+            if (sfx && bodyClip) sfx.PlayOneShot(bodyClip, 0.65f);
+            if (cameraFollow) cameraFollow.Shake(0.12f, 0.35f);
             if (srig) srig.Soltar();
-            if (kaiRig) kaiRig.Tocar("mira", true);          // a arma já fica na mão dele
-            float k = 0f;
-            while (k < 0.25f)
-            {
-                k += Time.deltaTime;
-                souta.transform.position = new Vector3(soutaBase - 0.9f * (k / 0.25f), souta.transform.position.y, 0f);
-                yield return null;
-            }
-            ScriptKai(false);
+            if (kaiRig) kaiRig.Tocar("mira", true);
+            float recuoX = Mathf.Max(2.2f, souta.transform.position.x - 1.15f);
+            yield return WalkTo(souta, recuoX, 2.4f);
+            if (srig) srig.facing = 1f;
+        }
+
+        // 4 poses acopladas (Souta + Kai), medidas pixel a pixel para as mãos ficarem travadas na arma e sem sobrepor pernas:
+        // 0 = Trava tensa (S3+K0), 1 = Kai puxa forte (S1+K0), 2 = Souta força a arma pra frente (S0+K2), 3 = Arma pro alto/disparo (S4+K4)
+        static readonly int[] FightSoutaPose = { 3, 1, 0, 4 };
+        static readonly int[] FightKaiPose   = { 0, 0, 2, 4 };
+        static readonly float[] FightGaps    = { 176f / 58f, 174f / 58f, 160f / 58f, 144f / 58f };
+
+        void AplicaPoseBriga(int estado, float centerX, float dx, float gap, float kaiY, float soutaY, PersonagemPixel srig)
+        {
+            float cx = centerX + dx;
+            // garante que o Kai nunca passe da beirada da plataforma durante a briga
+            float maxCx = edgeX - 0.68f - gap * 0.5f;
+            float minCx = 2.6f + gap * 0.5f;
+            cx = Mathf.Clamp(cx, minCx, maxCx);
+            player.transform.position = new Vector3(cx + gap * 0.5f, kaiY, 0f);
+            souta.transform.position = new Vector3(cx - gap * 0.5f, soutaY, 0f);
+            player.transform.rotation = Quaternion.identity;
+            souta.transform.rotation = Quaternion.identity;
+            if (srig) srig.facing = 1f;
+            if (kaiRig) kaiRig.facing = -1f;
+            PoseBriga(FightKaiPose[estado], FightSoutaPose[estado]);
+        }
+
+        void EndireitaBriga()
+        {
+            if (player) player.transform.rotation = Quaternion.identity;
+            if (souta) souta.transform.rotation = Quaternion.identity;
+        }
+
+        void PoseBriga(int kai, int souta_)
+        {
+            if (kaiRig) kaiRig.Tocar("briga" + kai, true);
+            if (souta && souta.rig) souta.rig.Tocar("briga" + souta_, true);
         }
 
         struct Barra { public GameObject root; public Image fill; public TMPro.TMP_Text label; }
@@ -543,19 +707,20 @@ namespace UltimaLinha.Salas
                 bloodSpatter.transform.position = new Vector3(x0 - 1.0f, floorY + 0.06f, 0f);
                 bloodSpatter.gameObject.SetActive(true);
             }
-            // cambaleia e se joga para trás (para longe do Kai)
-            rig.facing = -1f;
-            float dur = rig.Tocar("cai", true);
-            float t = 0f;
+            // baleado no peito: o tronco vai para trás, cambaleia, cai de joelhos e tomba de lado (olhando para o Kai)
+            rig.facing = 1f;
+            float dur = rig.Tocar("morre", true);
+            bool folha = dur > 0f;
+            if (!folha) { rig.facing = -1f; dur = rig.Tocar("cai", true); }
+            float t = 0f, recua = folha ? 0.35f : 0.7f;
             while (t < dur)
             {
                 t += Time.deltaTime;
-                tr.position = new Vector3(x0 - 0.7f * Mathf.SmoothStep(0f, 1f, t / dur), tr.position.y, 0f);
+                // o tranco do tiro empurra para trás logo no começo; depois ele desaba no lugar
+                tr.position = new Vector3(x0 - recua * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / (folha ? 0.45f : dur))), tr.position.y, 0f);
                 yield return null;
             }
-            // estendido de costas: cabeça para longe do Kai
-            rig.facing = 1f;
-            rig.Tocar("deitado", true);
+            if (!folha) { rig.facing = 1f; rig.Tocar("deitado", true); }
             float bodyX = tr.position.x;
             if (sfx && bodyClip) sfx.PlayOneShot(bodyClip);
             if (cameraFollow) cameraFollow.Shake(0.12f, 0.3f);
@@ -572,7 +737,7 @@ namespace UltimaLinha.Salas
             // a poça cresce embaixo do tronco
             if (bloodPool)
             {
-                bloodPool.transform.position = new Vector3(bodyX - 0.5f, floorY + 0.04f, 0f);
+                bloodPool.transform.position = new Vector3(bodyX + (folha ? 0.4f : -0.5f), floorY + 0.04f, 0f); // embaixo do peito
                 bloodPool.gameObject.SetActive(true);
                 StartCoroutine(GrowPool(bloodPool.transform, 3.2f, 1.3f));
             }
@@ -633,9 +798,35 @@ namespace UltimaLinha.Salas
             if (!player) yield break;
             var tr = player.transform;
             float x0 = tr.position.x, y0 = tr.position.y;
-            if (kaiRig) kaiRig.Tocar("salta", true);
-            yield return new WaitForSeconds(0.22f);           // o impulso
-            float t = 0f, vx = 4.4f, vy = 5.5f, x = x0, y = y0;   // longe o bastante para cair dentro da vala
+            bool folha = kaiRig && kaiRig.Tem("mergulha");
+            // de frente para a vala: o desenho virava para quem falou por último (o Souta, atrás) e ele caía de costas
+            if (kaiRig) { kaiRig.olhaNaConversa = false; kaiRig.facing = 1f; }
+            FaceKai(1f);
+            if (folha)
+            {
+                // não é um pulo: parado de frente para a vala, um instante, e tomba para a frente pela beira, duro
+                kaiRig.Soltar();
+                yield return new WaitForSeconds(0.5f);
+                float r = 0f;
+                while (r < 0.55f)
+                {
+                    r += Time.deltaTime;
+                    float k = r / 0.55f;
+                    tr.rotation = Quaternion.Euler(0f, 0f, -55f * k * k);     // gira em volta dos pés, acelerando
+                    tr.position = new Vector3(x0 + 0.55f * k, y0, 0f);
+                    yield return null;
+                }
+                // já sem chão: o corpo vira de cabeça para baixo e cai
+                tr.rotation = Quaternion.identity;
+                kaiRig.Tocar("mergulha", true);
+                x0 = tr.position.x;
+            }
+            else
+            {
+                if (kaiRig) kaiRig.Tocar("salta", true);
+                yield return new WaitForSeconds(0.22f);           // o impulso
+            }
+            float t = 0f, vx = folha ? 2.8f : 4.4f, vy = folha ? -0.5f : 5.5f, x = x0, y = y0;   // longe o bastante para cair dentro da vala
             bool caindo = false;
             while (y > y0 - 9f)
             {
@@ -644,42 +835,225 @@ namespace UltimaLinha.Salas
                 x += vx * Time.deltaTime;
                 y += vy * Time.deltaTime;
                 tr.position = new Vector3(x, y, 0f);
-                if (!caindo && vy < 0f && kaiRig) { caindo = true; kaiRig.Tocar("despenca", true); }
+                if (!caindo && vy < 0f && kaiRig) { caindo = true; if (!folha) kaiRig.Tocar("despenca", true); }
                 yield return null;
             }
             if (kaiRig && kaiRig.view) kaiRig.view.enabled = false;
+            yield return new WaitForSeconds(0.35f);          // é fundo: a batida no fundo da vala
+            if (sfx && pitImpactClip) sfx.PlayOneShot(pitImpactClip, 1f);
+            else if (sfx && fallClip) sfx.PlayOneShot(fallClip);
+            if (cameraFollow) cameraFollow.Shake(0.07f, 0.4f);
+            yield return new WaitForSeconds(0.25f);
+        }
+
+        /// <summary>O Kai agarra o Ren e o arremessa: o Ren gira, é solto no ar e cai de cabeça na vala.</summary>
+        IEnumerator ThrowRen()
+        {
+            var rtr = renRig.transform;
+            if (player)
+            {
+                ScriptKai(true);
+                yield return WalkKai(rtr.position.x - 0.75f, 2.6f);
+                FaceKai(1f);
+                yield return new WaitForSeconds(0.3f);
+            }
+            renRig.facing = -1f;                              // ele se vira, assustado
+            float dur = kaiRig.Tocar("joga", true);
+            renRig.Tocar("agarrado", true);
+            if (sfx && pushClip) sfx.PlayOneShot(pushClip, 0.5f);
+            // o giro: o Ren é puxado e carregado para a frente junto com o Kai
+            float t = 0f, solta = dur * 0.66f;
+            float x0 = rtr.position.x, y0 = rtr.position.y;
+            while (t < solta)
+            {
+                t += Time.deltaTime;
+                float k = t / solta;
+                rtr.position = new Vector3(x0 + Mathf.Sin(k * Mathf.PI) * -0.25f + k * 0.35f, y0 + Mathf.Sin(k * Mathf.PI) * 0.15f, 0f);
+                yield return null;
+            }
+            // solto: voa de cabeça para a vala
+            if (sfx && pushClip) sfx.PlayOneShot(pushClip, 0.9f);
+            if (cameraFollow) cameraFollow.Shake(0.08f, 0.3f);
+            renRig.facing = 1f;
+            renRig.Tocar("arremessado", true);
+            StartCoroutine(KaiRecovers());
+            float x = rtr.position.x, y = rtr.position.y, vx = 5.2f, vy = 3.4f;
+            while (y > y0 - 9f)
+            {
+                vy += gravity.y * Time.deltaTime;
+                x += vx * Time.deltaTime;
+                y += vy * Time.deltaTime;
+                rtr.position = new Vector3(x, y, 0f);
+                yield return null;
+            }
+            renRig.gameObject.SetActive(false);
+            yield return new WaitForSeconds(0.35f);          // é fundo: a batida demora a vir
+            if (sfx && pitImpactClip) sfx.PlayOneShot(pitImpactClip, 1f);
+            if (cameraFollow) cameraFollow.Shake(0.06f, 0.4f);
+            // continua "de cena" (ver o empurrão): devolver a física aqui o deixava preso na parede da beira, flutuando
+        }
+
+        /// <summary>Logo depois do diálogo pós-empurrão (antes da briga), o trem sai do túnel pela vala e atropela o Ren:
+        /// o sangue espirra na tela e não sai mais.</summary>
+        IEnumerator TrainPassesOverRen()
+        {
+            if (!trainFront) yield break;
+            if (trainRumble)
+            {
+                if (!trainRumble.isPlaying) { trainRumble.loop = false; trainRumble.Play(); }
+                StartCoroutine(FadeAudio(trainRumble, 0.85f, 0.8f));
+            }
+            if (sfx && hornClip) sfx.PlayOneShot(hornClip, 0.85f);
+            yield return TrainComes(1.5f);
+            yield return TrainRunsOver(trainFront, headlight, trainFrontY, trainFrontEndY, 0.85f);
+            if (trainRumble) StartCoroutine(FadeAudio(trainRumble, 0f, 2.6f));
+        }
+
+        /// <summary>Mais tiros no Souta caído, cadenciados e frios: cada um dá um tranco no corpo, espirra sangue permanente
+        /// na tela e aumenta a poça.</summary>
+        IEnumerator ExtraShots(int vezes)
+        {
+            var rig = souta ? souta.rig : null;
+            float[] pausas = { 1.15f, 1.0f, 1.2f, 1.35f };
+            bool miraBaixo = kaiRig && kaiRig.Tem("miraBaixo");
+            for (int i = 0; i < vezes; i++)
+            {
+                yield return new WaitForSeconds(i < pausas.Length ? pausas[i] : 1.15f);
+                if (sfx && shotClip) sfx.PlayOneShot(shotClip);
+                if (miraBaixo && player)
+                    StartCoroutine(MuzzleFlashAt(new Vector3(player.transform.position.x - 1.19f, floorY + 2.28f, 0f)));
+                else
+                    StartCoroutine(MuzzleFlash());
+                if (cameraFollow) cameraFollow.Shake(0.16f, 0.35f);
+                if (flash)
+                {
+                    var img = flash.GetComponent<Image>();
+                    if (img) img.color = new Color(1f, 0.95f, 0.85f, 1f);
+                    flash.alpha = 0.35f;
+                    StartCoroutine(FadeGroup(flash, 0f, 0.3f));
+                }
+                bool ultimo = i == vezes - 1;
+                // sangue permanente em momentos-chave para acumular na tela sem nunca desaparecer
+                if (i == 1 || ultimo) SangueTela.Respinga(ultimo ? 0.9f : 0.45f, bloodScreen, -1f);
+                if (rig && rig.Tem("tranco1")) rig.Tocar(i % 2 == 0 ? "tranco1" : "tranco2", true);
+                else if (souta) StartCoroutine(Tranco(souta.transform));
+                if (bloodPool && bloodPool.gameObject.activeInHierarchy)
+                    bloodPool.transform.localScale = Vector3.Scale(bloodPool.transform.localScale, new Vector3(1.12f, 1.06f, 1f));
+            }
+            if (rig && rig.Tem("imovel")) { yield return new WaitForSeconds(0.65f); rig.Tocar("imovel", true); }
+        }
+
+        /// <summary>O corpo dá um tranco com o tiro (sem os quadros: sobe um pouco e cai).</summary>
+        IEnumerator Tranco(Transform tr)
+        {
+            Vector3 p0 = tr.position;
+            float t = 0f;
+            while (t < 0.16f)
+            {
+                t += Time.deltaTime;
+                tr.position = p0 + new Vector3(Random.Range(-0.03f, 0.03f), Mathf.Sin(t / 0.16f * Mathf.PI) * 0.1f, 0f);
+                yield return null;
+            }
+            tr.position = p0;
         }
 
         /// <summary>O trem sai da boca do túnel e cresce até tomar a tela: passa por cima do lugar onde o Kai caiu.</summary>
-        IEnumerator TrainRunsOver()
+        IEnumerator TrainRunsOver(Transform trainFront, SpriteRenderer headlight, float trainFrontY, float trainFrontEndY, float forca)
         {
             if (!trainFront) yield break;
             trainFront.gameObject.SetActive(true);
-            float dur = 1.25f, t = 0f;
+            // com os quadros do Blender: o trem de verdade, em perspectiva, vindo do túnel em velocidade constante
+            var quadro = trainFront.GetComponent<SpriteRenderer>();
+            bool comQuadros = trainFrames != null && trainFrames.Length > 1 && quadro;
+            Sprite sprite0 = quadro ? quadro.sprite : null;
+            if (comQuadros) foreach (Transform filho in trainFront) filho.gameObject.SetActive(false); // os faróis da arte antiga
+            float dur = comQuadros ? 2.05f : 1.55f, t = 0f;
+            float batida = comQuadros ? 0.90f : 0.78f;
             bool crushed = false;
             Vector3 p0 = trainFront.position;
+            Vector3 escala0 = trainFront.localScale;
+            Color cor0 = quadro ? quadro.color : Color.white;
             while (t < dur)
             {
                 t += Time.deltaTime;
                 float k = Mathf.Clamp01(t / dur);
-                float e = k * k * k;                          // vem de longe e acelera em cima da câmera
-                trainFront.localScale = Vector3.one * Mathf.Lerp(0.3f, 4.6f, e);
-                // o brilho do farol de longe dá lugar ao trem (que vem por cima dele)
-                if (headlight) headlight.color = new Color(1f, 0.96f, 0.85f, Mathf.Lerp(0.85f, 0f, Mathf.Clamp01(k / 0.35f)));
-                trainFront.position = new Vector3(p0.x, Mathf.Lerp(trainFrontY, trainFrontEndY, e), 0f);
+                float e = k * k * k;                          // vem de longe e acelera nos trilhos
+                if (comQuadros)
+                {
+                    quadro.sprite = trainFrames[Mathf.Min(trainFrames.Length - 1, Mathf.FloorToInt(k * trainFrames.Length))];
+                    trainFront.localScale = Vector3.one * trainFrameScale;
+                    trainFront.position = p0;   // preso nos trilhos, dentro da máscara do túnel/vala
+                }
+                else
+                {
+                    trainFront.localScale = Vector3.one * Mathf.Lerp(0.3f, 3.6f, e);
+                    trainFront.position = new Vector3(p0.x, Mathf.Lerp(trainFrontY, trainFrontEndY, e), 0f);
+                }
+                // o brilho do farol de longe dá lugar ao trem e apaga suavemente (sem corte seco nem piscada)
+                if (headlight) headlight.color = new Color(1f, 0.96f, 0.85f, Mathf.Lerp(0.85f, 0f, Mathf.Clamp01(k / 0.75f)));
                 if (cameraFollow && Time.frameCount % 6 == 0) cameraFollow.Shake(0.03f + 0.25f * e, 0.25f);
-                if (!crushed && k > 0.78f)
+                if (!crushed && k > batida)
                 {
                     crushed = true;
-                    if (sfx && crushClip) sfx.PlayOneShot(crushClip, 1f);
-                    if (cameraFollow) cameraFollow.Shake(0.5f, 0.8f);
-                    if (flash)
+                    if (sfx && crushClip) sfx.PlayOneShot(crushClip, forca >= 1f ? 1f : 0.8f);
+                    if (cameraFollow) cameraFollow.Shake(0.5f * forca, 0.85f);
+                    if (forca >= 1f)
                     {
-                        var img = flash.GetComponent<Image>();
-                        if (img) img.color = new Color(0.55f, 0.02f, 0.02f, 1f);
-                        flash.alpha = 0.6f;
+                        if (!comQuadros && flash)             // sem a arte nova, o clarão vermelho de antes
+                        {
+                            var img = flash.GetComponent<Image>();
+                            if (img) img.color = new Color(0.55f, 0.02f, 0.02f, 1f);
+                            flash.alpha = 0.6f;
+                        }
+                        SangueTela.Estoura(bloodScreen);         // o sangue estoura e cobre a tela
                     }
+                    else SangueTela.Respinga(0.9f, bloodScreen, -1f); // permanente: o sangue do Ren nunca sai da tela!
                 }
+                yield return null;
+            }
+            if (forca < 1f)
+            {
+                // o trem segue limpo passando para fora da parte de baixo da tela, sem piscar nem cortar seco
+                if (headlight) headlight.color = new Color(1f, 0.96f, 0.85f, 0f);
+                float pass = 0f;
+                while (pass < 0.55f)
+                {
+                    pass += Time.deltaTime;
+                    float vel = 13f + 20f * pass;
+                    trainFront.position += Vector3.down * (vel * Time.deltaTime);
+                    trainFront.localScale += Vector3.one * (0.45f * Time.deltaTime);
+                    if (cameraFollow && Time.frameCount % 6 == 0) cameraFollow.Shake(0.12f * (1f - pass / 0.55f), 0.14f);
+                    yield return null;
+                }
+                if (quadro) { quadro.color = cor0; quadro.sprite = sprite0; }
+                trainFront.gameObject.SetActive(false);
+                trainFront.position = p0;
+                trainFront.localScale = escala0;
+                yield break;
+            }
+            if (comQuadros)
+            {
+                // passou: o trem sai da tela e fica o sangue; quem chama corta para o preto
+                trainFront.gameObject.SetActive(false);
+                if (headlight) headlight.color = new Color(1f, 0.96f, 0.85f, 0f);
+                yield return new WaitForSeconds(0.45f);
+                yield break;
+            }
+            // (sem a arte nova) passa por cima: a frente cobre a tela e os vagões correm em cima da câmera, janelas piscando
+            var fimg = flash ? flash.GetComponent<Image>() : null;
+            float p = 0f;
+            int janela = 0;
+            while (p < 1.3f)
+            {
+                p += Time.deltaTime;
+                if (fimg && Time.frameCount % 3 == 0)
+                {
+                    janela++;
+                    bool claro = janela % 4 == 0; // uma janela acesa a cada tanto, o resto é lataria escura
+                    fimg.color = claro ? new Color(0.75f, 0.72f, 0.62f, 1f) : new Color(0.06f, 0.05f, 0.05f, 1f);
+                    flash.alpha = claro ? 0.55f : 0.92f;
+                }
+                if (cameraFollow && Time.frameCount % 4 == 0) cameraFollow.Shake(0.25f, 0.2f);
                 yield return null;
             }
         }
@@ -718,31 +1092,80 @@ namespace UltimaLinha.Salas
             muzzleFlash.color = new Color(1f, 0.9f, 0.6f, 0f);
         }
 
+        /// <summary>Clarão de disparo numa posição do mundo (ex.: arma apontada para o alto durante a briga).</summary>
+        IEnumerator MuzzleFlashAt(Vector3 worldPos)
+        {
+            if (!muzzleFlash) yield break;
+            var parent0 = muzzleFlash.transform.parent;
+            var local0 = muzzleFlash.transform.localPosition;
+            muzzleFlash.transform.SetParent(null, true);
+            muzzleFlash.transform.position = worldPos;
+            muzzleFlash.color = new Color(1f, 0.92f, 0.65f, 1f);
+            muzzleFlash.transform.localScale = Vector3.one * 0.65f;
+            yield return new WaitForSeconds(0.08f);
+            float t = 0f;
+            while (t < 0.18f)
+            {
+                t += Time.deltaTime;
+                muzzleFlash.color = new Color(1f, 0.92f, 0.65f, 1f - t / 0.18f);
+                yield return null;
+            }
+            muzzleFlash.color = new Color(1f, 0.9f, 0.6f, 0f);
+            muzzleFlash.transform.SetParent(parent0, false);
+            muzzleFlash.transform.localPosition = local0;
+        }
+
         /// <summary>O Ren escorrega da beira e cai de costas na vala, que é funda: ele some no escuro lá embaixo e,
         /// um instante depois, só se ouve o corpo batendo no fundo.</summary>
+        /// <summary>Depois do empurrão o Kai fica desequilibrado um instante, se endireita e olha para baixo.</summary>
+        IEnumerator KaiRecovers()
+        {
+            yield return new WaitForSeconds(0.45f);
+            if (kaiRig) kaiRig.Tocar("recupera", true);
+            yield return new WaitForSeconds(1.2f);
+            if (kaiRig) kaiRig.Soltar();
+        }
+
         IEnumerator FallIntoPit(PersonagemPixel rig)
         {
             if (!rig) yield break;
-            rig.Tocar("panic", true);
+            // empurrado pelas costas: vira para a vala e tropeça para a frente (sem a folha nova, o pânico de antes)
+            rig.facing = 1f;
+            bool folha = rig.Tocar("tropeca", true) > 0f;
+            if (!folha) rig.Tocar("panic", true);
+            float girosMax = folha ? 0.35f : 1f; // com os quadros desenhados, o corpo já inclina sozinho
             var tr = rig.transform;
             float x0 = tr.position.x, y0 = tr.position.y;
             float t = 0f;
-            // para fora da plataforma
-            while (t < 0.4f)
+            // o tranco joga o Ren até a beira, tropeçando
+            while (t < 0.32f)
             {
                 t += Time.deltaTime;
-                tr.position = new Vector3(Mathf.Lerp(x0, edgeX + 0.2f, t / 0.4f), y0, 0f);
-                tr.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -25f, t / 0.4f));
+                float k = Mathf.SmoothStep(0f, 1f, t / 0.32f);
+                tr.position = new Vector3(Mathf.Lerp(x0, edgeX - 0.05f, k), y0, 0f);
+                tr.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -14f, k) * girosMax);
+                yield return null;
+            }
+            // na beira ele tenta se segurar: balança para trás e para frente, e perde
+            t = 0f;
+            while (t < 0.55f)
+            {
+                t += Time.deltaTime;
+                float k = t / 0.55f;
+                float bal = Mathf.Sin(k * Mathf.PI * 2.5f) * 12f * (1f - k);
+                tr.rotation = Quaternion.Euler(0f, 0f, (-14f + bal - 16f * k * k) * girosMax);
+                tr.position = new Vector3(Mathf.Lerp(edgeX - 0.05f, edgeX + 0.2f, k * k), y0, 0f);
                 yield return null;
             }
             // a queda, para dentro do escuro
-            float x = edgeX + 0.2f, y = y0, vy = 0f, rot = -25f;
+            if (folha) rig.Tocar("voa", true);
+            float x = edgeX + 0.2f, y = y0, vy = folha ? 1.2f : 0f, rot = -30f * girosMax;
             while (y > y0 - 9f)
             {
                 vy += gravity.y * 0.9f * Time.deltaTime;
                 y += vy * Time.deltaTime;
                 x = Mathf.MoveTowards(x, edgeX + 2.2f, 3.2f * Time.deltaTime);
-                rot = Mathf.MoveTowards(rot, -100f, 150f * Time.deltaTime);
+                rot = Mathf.MoveTowards(rot, -100f * girosMax, 150f * Time.deltaTime);
                 tr.position = new Vector3(x, y, 0f);
                 tr.rotation = Quaternion.Euler(0f, 0f, rot);
                 yield return null;
@@ -764,8 +1187,8 @@ namespace UltimaLinha.Salas
                 float k = t / dur;
                 if (headlight)
                 {
-                    headlight.color = new Color(1f, 0.96f, 0.85f, Mathf.Clamp01(k * 1.4f) * 0.85f);
-                    headlight.transform.localScale = Vector3.one * Mathf.Lerp(0.3f, 2.4f, k * k);
+                    headlight.color = new Color(1f, 0.96f, 0.85f, Mathf.Clamp01(k * 1.4f) * 0.55f);
+                    headlight.transform.localScale = Vector3.one * Mathf.Lerp(0.25f, 1.1f, k * k);
                 }
                 if (cameraFollow && Time.frameCount % 20 == 0) cameraFollow.Shake(0.015f + 0.05f * k, 0.3f);
                 if (!horned && k > 0.5f)
@@ -793,6 +1216,7 @@ namespace UltimaLinha.Salas
         {
             if (!news) yield break;
             bool closed = false;
+            news.SetBlood(true); // os dois finais são violentos: manchas de sangue seco na página
             news.Show(channel, headline, body, ticker, photo, caption, () => closed = true);
             while (!closed) yield return null;
             if (siren && siren.isPlaying) StartCoroutine(FadeAudio(siren, 0f, 2f));

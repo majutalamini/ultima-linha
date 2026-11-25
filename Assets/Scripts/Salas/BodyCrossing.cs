@@ -39,12 +39,22 @@ namespace UltimaLinha.Salas
 
         float travelled, lastX;
         bool saidSticky;
-        int passos; // depois de alguns passos o som some: repetido, o estalo molhado parecia tiro
+        int passos; // os primeiros passos soam mais alto; depois ficam baixos e variados (alto e repetido parecia tiro)
         int lastClip = -1;
 
         void Start()
         {
             if (player) lastX = player.transform.position.x;
+            // fonte própria: o pitch variado dos passos não pode vazar para os sons do diretor (mesmo sfx)
+            if (sfx)
+            {
+                var own = gameObject.AddComponent<AudioSource>();
+                own.playOnAwake = false;
+                own.outputAudioMixerGroup = sfx.outputAudioMixerGroup;
+                own.spatialBlend = sfx.spatialBlend;
+                own.volume = sfx.volume;
+                sfx = own;
+            }
             travelled = stepDistance * 0.6f;
         }
 
@@ -64,7 +74,7 @@ namespace UltimaLinha.Salas
                 if (travelled >= stepDistance)
                 {
                     travelled = 0f;
-                    if (passos++ < 8) PlaySquelch(passos <= 3 ? 0.45f : 0.25f);
+                    PlaySquelch(passos++ < 3 ? 0.45f : 0.22f);
                     if (!saidSticky && firstSticky.Count > 0 && DialogueBox.Instance && !DialogueBox.IsBusy && !Modal.IsOpen)
                     {
                         saidSticky = true;
@@ -87,7 +97,9 @@ namespace UltimaLinha.Salas
             int i = Random.Range(0, squelch.Length);
             if (squelch.Length > 1 && i == lastClip) i = (i + 1) % squelch.Length;
             lastClip = i;
-            if (squelch[i]) sfx.PlayOneShot(squelch[i], volume * Random.Range(0.75f, 1f));
+            if (!squelch[i]) return;
+            sfx.pitch = Random.Range(0.9f, 1.08f);
+            sfx.PlayOneShot(squelch[i], volume * Random.Range(0.7f, 1f));
         }
 
         /// <summary>A cabeça se solta e rola para o lado em que o Kai está andando.</summary>

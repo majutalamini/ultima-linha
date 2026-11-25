@@ -14,18 +14,22 @@ namespace UltimaLinha.Salas
         public Transform frente;
         [Tooltip("Vão e pastas (pivô no topo). A altura vai de 0 a 1 ao abrir.")]
         public Transform dentro;
+        [Tooltip("Se preenchido, desliza a gaveta inteira (com SpriteMask) sem esticar o interior.")]
+        public Transform corpo;
         [Tooltip("Quanto a frente desce, em unidades.")]
         public float saida = 10f / 58f;
         public float duracao = 0.3f;
         [Tooltip("Tamanho do pixel da arte, para a frente andar de pixel em pixel.")]
         public float pixel = 1f / 58f;
 
-        Vector3 frenteFechada;
+        Vector3 frenteFechada, corpoAberto;
         bool pronto;
 
         void Prepara()
         {
-            if (pronto || !frente) return;
+            if (pronto) return;
+            if (corpo) { corpoAberto = corpo.localPosition; pronto = true; return; }
+            if (!frente) return;
             frenteFechada = frente.localPosition;
             pronto = true;
         }
@@ -42,6 +46,11 @@ namespace UltimaLinha.Salas
         {
             float d = saida * k;
             if (pixel > 0f) d = Mathf.Round(d / pixel) * pixel;
+            if (corpo)
+            {
+                corpo.localPosition = corpoAberto + Vector3.up * (saida - d);
+                return;
+            }
             frente.localPosition = frenteFechada + Vector3.down * d;
             if (dentro)
             {

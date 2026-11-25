@@ -1,6 +1,6 @@
 """Corta as folhas de animação (fundo verde) em quadros de pixel art.
 
-python fatia.py <pasta das folhas> <kai|souta|ren|medir>
+python fatia.py <pasta das folhas> <kai|souta|ren|medir> [clipe,clipe: só esses, sem mexer nos outros]
 
 Cada folha: separa as poses por componentes conexos, reduz para a altura do personagem, aplica uma paleta única
 do personagem e grava {clipe}_{nn}.png num quadro 256x256 com os pés na última linha e a âncora no centro.
@@ -33,16 +33,23 @@ FOLHAS = {
         ("kai falando", "talk", 4, "pes", None), ("kai alavanca 2", "lever", 8, "pes", None),
         ("kai interagir", "search", 8, "pes", None), ("kai suspirando", "act", 6, "pes", None),
         ("kai final", "final", 6, "costas", None),
+        # final do Cenário 7 (segunda leva): o empurrão no Ren e a briga pela arma
+        ("kai empurra", "push", 6, "costas", None), ("kai briga", "fight", 6, "costas", None),
+        # terceira leva (Gemini): se joga nos trilhos, caído nos trilhos, arremessa o Ren
+        ("kai se joga", "dive", 6, "costas", None), ("kai caido", "down", 6, "costas", 530), ("kai joga", "throw", 6, "costas", None),
     ],
     "souta": [
         ("souta parado", "idle", 6, "pes", None), ("souta andando", "walk", 6, "tronco", None),
         ("souta falando", "talk", 4, "pes", None), ("souta relogio", "act", 6, "pes", None),
         ("souta arma", "gun", 6, "costas", None), ("souta caido", "fallen", 6, "costas", 530),
+        ("souta briga", "fight", 6, "costas", None), ("souta morre", "die", 6, "costas", None),
+        ("souta baleado", "shot", 6, "costas", 530),
     ],
     "ren": [
         ("ren parado", "idle", 6, "pes", None), ("ren caminhada", "walk", 6, "tronco", None),
         ("ren falando", "talk", 4, "pes", None), ("ren por cima do ombro", "act", 6, "pes", None),
-        ("ren panico", "panic", 6, "costas", None),
+        ("ren panico", "panic", 6, "costas", None), ("ren queda", "fall", 6, "costas", None),
+        ("ren arremessado", "thrown", 6, "costas", None),
     ],
 }
 
@@ -128,22 +135,29 @@ def neutro(pal):
     return np.clip(np.round(lum + (pal - lum) * SATURACAO), 0, 255).astype(int)
 
 
-def processa(pasta, id_):
+def processa(pasta, id_, so=None):
+    """so: só grava esses clipes, com a paleta das outras folhas (os quadros que já existem não mudam de cor)."""
     alvo = ALTURA[id_]
     fs = FOLHAS[id_]
     amostras = []
     dados = []
     for arq, clipe, n, anc, altura in fs:
-        rgb = np.array(Image.open(os.path.join(pasta, id_, arq + ".png")).convert("RGB"))
+        caminho = os.path.join(pasta, id_, arq + ".png")
+        if not os.path.exists(caminho):
+            print(f"(sem a folha {arq}: pulando {clipe})")
+            continue
+        rgb = np.array(Image.open(caminho).convert("RGB"))
         m = mascara(rgb)
         ps = poses(m, n)
-        amostras.append(rgb[m][::40])
-        dados.append((rgb, m, ps, clipe, anc, altura))
+        if not so or clipe not in so:
+            amostras.append(rgb[m][::40])
+        if not so or clipe in so:
+            dados.append((rgb, m, ps, clipe, anc, altura))
     pal = neutro(extrai.paleta(np.concatenate(amostras).astype(float), CORES))
     destino = os.path.join(sprite.ASSETS, id_.capitalize())
     # o Kai do mundo real é encardido; a paleta limpa fica guardada para o trem limpo da Abertura (abertura_arte.py)
     cores = pal
-    if id_ == "kai":
+    if id_ == "kai" and not so:
         with open(os.path.join(pasta, id_, "paleta_limpa.json"), "w") as f:
             json.dump(pal.tolist(), f)
         cores = sujeira.suja(pal)
@@ -187,7 +201,7 @@ def main():
     if id_ == "medir":
         medir(pasta)
     else:
-        processa(pasta, id_)
+        processa(pasta, id_, sys.argv[3].split(",") if len(sys.argv) > 3 else None)
 
 
 if __name__ == "__main__":

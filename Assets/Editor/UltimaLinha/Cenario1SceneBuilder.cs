@@ -937,7 +937,7 @@ namespace UltimaLinha.EditorTools
             ch.shadow = shadow;
 
             string pasta = $"{PixelArt}/{char.ToUpperInvariant(id[0])}{id.Substring(1)}";
-            Sprite[] Clip(string clip, int de = 0, int ate = 99)
+            Sprite[] Clip(string clip, int de = 0, int ate = 99, bool opcional = false)
             {
                 var list = new List<Sprite>();
                 for (int i = de; i <= ate; i++)
@@ -946,10 +946,13 @@ namespace UltimaLinha.EditorTools
                     if (!sp) break;
                     list.Add(sp);
                 }
-                if (list.Count == 0) Debug.LogWarning($"[Última Linha] Sem quadros de {id}/{clip}");
+                if (list.Count == 0 && !opcional) Debug.LogWarning($"[Última Linha] Sem quadros de {id}/{clip}");
                 return list.ToArray();
             }
             ClipePixel Extra(string nome, Sprite[] quadros, float fps = 5f) => new ClipePixel { nome = nome, quadros = quadros, fps = fps };
+            // folhas que ainda podem não ter chegado (pedidas em Ferramentas/Briefs/prompts_gemini.md): só entram se cortadas
+            ClipePixel Talvez(string nome, string clip, int de, int ate, float fps) => Extra(nome, Clip(clip, de, ate, true), fps);
+            ClipePixel[] SoComQuadros(params ClipePixel[] cs) => System.Array.FindAll(cs, c => c.quadros.Length > 0);
 
             ch.idle = Clip("idle");
             ch.walk = Clip("walk");
@@ -966,19 +969,45 @@ namespace UltimaLinha.EditorTools
                     Extra("empurra", Clip("final", 0, 2), 7f), Extra("aponta", Clip("final", 3, 5), 4f),
                     // final do Cenário 7: o pulo da beira da plataforma (impulso e queda)
                     Extra("salta", Clip("jump", 0, 3), 9f), Extra("despenca", Clip("jump", 4, 5), 6f),
-                    // já com a arma na mão (tomada na briga): levanta e aponta, sem abaixar para pegar do chão
-                    Extra("mira", Clip("final", 4, 5), 6f),
+                    // já com a arma na mão (tomada na briga): levanta e aponta devagar, sem abaixar para pegar do chão
+                    Extra("mira", Clip("final", 4, 5), 3.2f),
+                    // mira para baixo: nos tiros extras contra o corpo do Souta caído no chão
+                    Extra("miraBaixo", Clip("aim_down", 0, 0, true), 1f),
+                    // o empurrão no Ren (prepara, avança, impacto, desequilibra) e a volta ao normal
+                    Extra("empurrao", Clip("push", 0, 3), 6.5f), Extra("recupera", Clip("push", 4, 5), 3.5f),
+                    // a briga pela arma: um quadro por clipe, o diretor escolhe conforme a barra
+                    Extra("briga0", Clip("fight", 0, 0), 1f), Extra("briga1", Clip("fight", 1, 1), 1f), Extra("briga2", Clip("fight", 2, 2), 1f),
+                    Extra("briga3", Clip("fight", 3, 3), 1f), Extra("briga4", Clip("fight", 4, 4), 1f), Extra("briga5", Clip("fight", 5, 5), 1f),
                 };
+                // final dos trilhos: se joga da beira (hesita, se lança) e fica caído nos trilhos (desacordado, mexe, olha a luz, encolhe)
+                // e o arremesso do Ren no final "acabar com eles"
+                ch.extras = ch.extras.Concat(SoComQuadros(
+                    Talvez("hesita", "dive", 0, 1, 1.0f), Talvez("inclina", "dive", 1, 1, 1f), Talvez("mergulha", "dive", 4, 5, 3.5f),
+                    Talvez("caido", "down", 0, 0, 1f), Talvez("caidoMexe", "down", 1, 2, 2.2f), Talvez("caidoOlha", "down", 3, 4, 2.6f), Talvez("caidoEncolhe", "down", 5, 5, 1f),
+                    Talvez("joga", "throw", 0, 5, 6.2f))).ToArray();
             }
             else if (id == "souta")
                 ch.extras = new[]
                 {
-                    Extra("gun", Clip("gun"), 4f), Extra("arma", Clip("gun", 3, 3), 1f), Extra("fallen", Clip("fallen"), 6f),
+                    Extra("gun", Clip("gun"), 3.5f), Extra("arma", Clip("gun", 3, 3), 1f), Extra("fallen", Clip("fallen"), 5f),
                     // morte no Cenário 7: cambaleia, se joga para trás e fica estendido de costas (deitado_00)
-                    Extra("cai", Clip("fallen", 0, 3), 9f), Extra("deitado", Clip("deitado"), 1f),
-                };
+                    Extra("cai", Clip("fallen", 0, 3), 7f), Extra("deitado", Clip("deitado"), 1f),
+                    // segunda leva: baleado no peito (impacto, cambaleia, joelhos, tomba, imóvel — mais lento e pesado)
+                    Extra("morre", Clip("die", 1, 5), 3.0f),
+                    Extra("briga0", Clip("fight", 0, 0), 1f), Extra("briga1", Clip("fight", 1, 1), 1f), Extra("briga2", Clip("fight", 2, 2), 1f),
+                    Extra("briga3", Clip("fight", 3, 3), 1f), Extra("briga4", Clip("fight", 4, 4), 1f), Extra("briga5", Clip("fight", 5, 5), 1f),
+                }.Concat(SoComQuadros(
+                    // os tiros a mais, já no chão: o corpo dá trancos
+                    Talvez("tranco1", "shot", 1, 2, 5f), Talvez("tranco2", "shot", 3, 4, 5f), Talvez("imovel", "shot", 5, 5, 1f))).ToArray();
             else
-                ch.extras = new[] { Extra("panic", Clip("panic"), 5f) };
+                ch.extras = new[]
+                {
+                    Extra("panic", Clip("panic"), 4.5f),
+                    // empurrado na beira: tranco, perde o equilíbrio, tomba; depois no ar
+                    Extra("tropeca", Clip("fall", 1, 3), 5f), Extra("voa", Clip("fall", 4, 5), 4.5f),
+                }.Concat(SoComQuadros(
+                    // arremessado pelo Kai: agarrado e girado, depois solto no ar
+                    Talvez("agarrado", "thrown", 0, 2, 6.2f), Talvez("arremessado", "thrown", 3, 5, 5f))).ToArray();
 
             var view = new GameObject("Desenho").AddComponent<SpriteRenderer>();
             view.transform.SetParent(root, false);

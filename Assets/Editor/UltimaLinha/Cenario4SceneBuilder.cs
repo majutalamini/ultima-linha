@@ -21,7 +21,7 @@ namespace UltimaLinha.EditorTools
     [InitializeOnLoad]
     public static class Cenario4SceneBuilder
     {
-        const int BuildVersion = 9; // aumente para forçar a cena a ser recriada automaticamente
+        const int BuildVersion = 12; // aumente para forçar a cena a ser recriada automaticamente
         const string ScenePath = "Assets/Scenes/Cenario4.unity";
         // fundo: os painéis c4_painel_a/b do usuário (Ferramentas/Cenarios4a7), com os móveis pintados. As medidas abaixo são
         // em px "antigos" (100 por unidade, y para baixo numa tela de 941): X()/Y() dão unidades; foram tiradas da arte.
@@ -134,11 +134,15 @@ namespace UltimaLinha.EditorTools
             var spots = new GameObject("Lugares").transform;
             spots.SetParent(core.world, false);
 
+            // o diretor intercepta o encaixe até o painel ser resolvido; estas falas são do depois
             var socket = BuildSpot(spots, "encaixe", 2828f, Floor, 3.2f, 1.3f, sfx, null);
-            socket.first = Lines(
-                ("kai", "<i>Quatro encaixes no painel. Eu só tenho três alavancas aqui.</i>"),
-                ("kai", "<i>A que falta está em outro lugar. Se eu a achar, volto aqui.</i>"));
-            socket.again = Lines(("kai", "<i>O quarto encaixe continua vazio. Preciso achar a alavanca.</i>"));
+            socket.first = Lines(("kai", "<i>As quatro luzes acesas. O painel está vivo.</i>"));
+            socket.again = Lines(("kai", "<i>Quatro alavancas, quatro luzes. Não mexo mais nisso.</i>"));
+            // a 4ª alavanca encaixada no 4º vão do painel (c4_painel_b: x=597..610, y=394..441, alinhada às 3 pintadas)
+            ConfigureSprite($"{Paineis4a7}/c4_alavanca_encaixe.png", new Vector2(0.5f, 1f), PixelArtImporter.Ppu, 64, FilterMode.Point);
+            var noEncaixe = SpriteObj("QuartaAlavanca_Encaixe", core.world, Load(Paineis4a7, "c4_alavanca_encaixe"),
+                new Vector3(A(1065f + 604f), Y(Floor) + A(PePx - 394f), 0f), -11);
+            noEncaixe.gameObject.SetActive(false);
 
             var clock = BuildSpot(spots, "relogio", 1240f, Floor, 3.6f, 1.4f);
             clock.first = Lines(
@@ -158,11 +162,47 @@ namespace UltimaLinha.EditorTools
             note.again = Lines(("kai", "<i>A hora em que o relógio parou, sem os dois pontos.</i>"));
 
             var drawer = BuildSpot(spots, "gaveta", 764f, Floor, 2.6f, 1.3f, sfx, null);
-            drawer.first = Lines(("kai", "<i>Só papéis velhos. A chave já está comigo.</i>"));
+            drawer.first = Lines(("kai", "<i>Só papéis velhos. A alavanca já está comigo.</i>"));
             drawer.again = Lines(("kai", "<i>Já levei o que importava.</i>"));
-            var open = SpriteObj("GavetaAberta", core.world, Load(Art4, "gaveta_aberta"), new Vector3(X(688f), Y(Floor) + 1.62f, 0f), -38);
-            open.gameObject.SetActive(false);
-            drawer.openVisual = open.gameObject;
+            // a gaveta da mesa: encaixada exatamente no vão pintado de c4_painel_a (x=401..466, y=481..506), desliza inteira com máscara
+            foreach (var n in new[] { "c4_gaveta_frente", "c4_gaveta_dentro" })
+                ConfigureSprite($"{Paineis4a7}/{n}.png", new Vector2(0.5f, 1f), PixelArtImporter.Ppu, 128, FilterMode.Point);
+            ConfigureSprite($"{Paineis4a7}/c4_alavanca.png", new Vector2(0.5f, 0.5f), PixelArtImporter.Ppu, 64, FilterMode.Point);
+            var open = new GameObject("GavetaAberta");
+            open.transform.SetParent(core.world, false);
+            open.transform.position = new Vector3(A(434f), Y(Floor) + A(PePx - 481f), 0f); // topo exato da 1ª gaveta da mesa
+            var maskGo = new GameObject("Mascara");
+            maskGo.transform.SetParent(open.transform, false);
+            maskGo.transform.localPosition = new Vector3(0f, -A(35f), 0f); // topo em localY=0 (abaixo do tampo da mesa)
+            maskGo.transform.localScale = new Vector3(A(72f) / 0.08f, A(70f) / 0.08f, 1f);
+            var mask = maskGo.AddComponent<SpriteMask>();
+            mask.sprite = Spr("pixel");
+            mask.isCustomRangeActive = true;
+            mask.backSortingOrder = -39;
+            mask.frontSortingOrder = -35;
+            var corpo = new GameObject("Corpo").transform;
+            corpo.SetParent(open.transform, false);
+            corpo.localPosition = Vector3.zero;
+            var dentro = SpriteObj("Interior", corpo, Load(Paineis4a7, "c4_gaveta_dentro"), open.transform.position, -38);
+            dentro.transform.localPosition = Vector3.zero;
+            dentro.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            var frente = SpriteObj("Frente", corpo, Load(Paineis4a7, "c4_gaveta_frente"), open.transform.position, -36);
+            frente.transform.localPosition = new Vector3(0f, -A(20f), 0f);
+            frente.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            var anim = open.AddComponent<GavetaAbrindo>();
+            anim.corpo = corpo;
+            anim.frente = frente.transform;
+            anim.dentro = dentro.transform;
+            anim.saida = A(20f);
+            anim.duracao = 0.42f;
+            anim.pixel = A(1f);
+            open.SetActive(false);
+            drawer.openVisual = open;
+            // a 4ª alavanca deitada dentro da gaveta (desliza junto com a gaveta e some quando o Kai a pega)
+            var naGaveta = SpriteObj("QuartaAlavanca_Gaveta", corpo, Load(Paineis4a7, "c4_alavanca"), Vector3.zero, -37);
+            naGaveta.transform.localPosition = new Vector3(0f, -A(13f), 0f);
+            naGaveta.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            naGaveta.gameObject.SetActive(false);
 
             // ---------- Porta de serviço ----------
             var door = PortaNoVao(core.world, "PortaDeServico", "porta_c4", DoorX0, DoorX1, DoorTop, DoorBase, sfx);
@@ -193,6 +233,22 @@ namespace UltimaLinha.EditorTools
             dir.door = door;
             dir.lockUI = core.ui.lockUi;
             dir.code = "0417";
+            dir.leverInDrawer = naGaveta.gameObject;
+            dir.leverInSocket = noEncaixe.gameObject;
+            var painel = dir.gameObject.AddComponent<LuzesPainelUI>();
+            painel.sfx = sfx;
+            painel.alavancaClip = Clip1("alavanca");
+            painel.resolvidoClip = Clip("gerador_liga");
+            dir.lightsPanel = painel;
+            Sprite Ui(string n)
+            {
+                ConfigureSprite($"{Paineis4a7}/{n}.png", new Vector2(0.5f, 0.5f), PixelArtImporter.Ppu, 512, FilterMode.Point);
+                return Load(Paineis4a7, n);
+            }
+            painel.fundo = Ui("painel_luzes_fundo");
+            painel.lampadaAcesa = Ui("painel_lampada_acesa");
+            painel.lampadaApagada = Ui("painel_lampada_apagada");
+            painel.alavanca = Ui("painel_alavanca");
             dir.darkness = core.ui.darkness;
             dir.darkAlpha = 0.15f; // era 0.5: somado à luz geral baixa, não dava para ver a caixa nem os puzzles
             dir.emergencyLights = reds.ToArray();
@@ -208,16 +264,16 @@ namespace UltimaLinha.EditorTools
                 ("kai", "<i>A sala de controle. É daqui que o trem sai.</i>"),
                 ("souta", "Painel de energia, gerador, tudo apagado. Se a gente religar isso, o trem volta a andar de verdade."),
                 ("ren", "E se ele não parar mais? Eu não gosto desse zumbido."),
-                ("souta", "Quatro encaixes de alavanca. Todas precisam ficar levantadas."),
+                ("souta", "As alavancas ligam o gerador. E esse painel ali tem quatro encaixes."),
                 ("kai", "<i>Eu só vejo três alavancas: uma no chão, uma na passarela e uma em cima do gerador.</i>"),
-                ("souta", "Então falta uma. A gente acha depois. Primeiro a energia, depois a porta."));
+                ("souta", "Então a quarta está guardada em algum lugar desta sala. Procura nas coisas do supervisor."));
             dir.leverHalf = Lines(
                 ("kai", "<i>Uma levantada. O painel ainda está morto. Faltam as outras duas.</i>"));
             dir.powerOn = Lines(
                 ("souta", "Luz! O gerador pegou."),
                 ("kai", "<i>Três acesas. O quarto encaixe continua escuro.</i>"),
-                ("ren", "A porta de serviço ligou, mas a trava é por chave. Procura uma, Kai."),
-                ("souta", "O supervisor guardava tudo naquela mesa. Olha a gaveta."));
+                ("ren", "A porta de serviço ligou, mas a trava não solta. Deve depender daquele painel."),
+                ("souta", "O supervisor guardava tudo naquela mesa. A gaveta tem cadeado; a senha deve estar à vista."));
             dir.redTint = core.ui.redTint;
             dir.heartbeat = heart;
             dir.clockX = X(1250f);
@@ -241,12 +297,22 @@ namespace UltimaLinha.EditorTools
                 ("kai", "<i>O bilhete diz que a senha é a hora em que o relógio parou.</i>"),
                 ("kai", "<i>Primeiro eu preciso olhar o relógio.</i>"));
             dir.drawerOpened = Lines(
-                ("kai", "<i>Uma chave. A etiqueta diz \"SAÍDA TÉCNICA\".</i>"),
+                ("kai", "<i>Uma alavanca solta, igual às do painel. É a quarta.</i>"),
                 ("souta", "Quatro e dezessete. Quem diria que era só olhar a parede."));
             dir.doorNoPower = Lines(
                 ("kai", "<i>A porta não responde. Sem energia, nada abre aqui.</i>"));
             dir.doorNoKey = Lines(
-                ("kai", "<i>Tem energia, mas a trava é mecânica. Preciso da chave.</i>"));
+                ("kai", "<i>Tem energia, mas a trava não solta. Ela depende do painel do quarto encaixe.</i>"));
+            dir.socketNoLever = Lines(
+                ("kai", "<i>Quatro encaixes no painel. Eu só tenho três alavancas aqui.</i>"),
+                ("kai", "<i>A que falta deve estar guardada em algum lugar da sala.</i>"));
+            dir.socketNoPower = Lines(
+                ("kai", "<i>Eu tenho a alavanca, mas o painel está morto. Primeiro o gerador.</i>"));
+            dir.socketPlaced = Lines(
+                ("kai", "<i>Encaixou. Acenderam quatro luzinhas em cima... não, só três.</i>"),
+                ("souta", "Cada alavanca mexe nas luzes do lado. Deixa as quatro acesas."));
+            dir.panelSolved = Lines(
+                ("souta", "As quatro! Ouviu isso? A trava da porta soltou."));
             dir.doorUnlocked = Lines(
                 ("souta", "Abriu. Vamos, Kai."),
                 ("ren", "O que será que tem do outro lado?"),

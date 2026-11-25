@@ -1,0 +1,782 @@
+fileFormatVersion: 2
+guid: 537bbfbed847a7844a9c6aeba2dc1fae
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1118741578912952116
+    second: sangue_tela_2_0
+  - first:
+      213: 4818577442071004872
+    second: sangue_tela_2_1
+  - first:
+      213: 1915434970255113165
+    second: sangue_tela_2_2
+  - first:
+      213: -1643321104734822076
+    second: sangue_tela_2_3
+  - first:
+      213: -2738704899550441705
+    second: sangue_tela_2_4
+  - first:
+      213: 5032154760701067889
+    second: sangue_tela_2_5
+  - first:
+      213: -1453206103611239127
+    second: sangue_tela_2_6
+  - first:
+      213: 8665852651336696372
+    second: sangue_tela_2_7
+  - first:
+      213: -1095499011104566731
+    second: sangue_tela_2_8
+  - first:
+      213: 1709121743266765116
+    second: sangue_tela_2_9
+  - first:
+      213: -3726830923137088487
+    second: sangue_tela_2_10
+  - first:
+      213: 8036216510353062164
+    second: sangue_tela_2_11
+  - first:
+      213: -4254284323404707524
+    second: sangue_tela_2_12
+  - first:
+      213: -4460384218406333783
+    second: sangue_tela_2_13
+  - first:
+      213: 218603416229028515
+    second: sangue_tela_2_14
+  - first:
+      213: 7186794632400479023
+    second: sangue_tela_2_15
+  - first:
+      213: 2404624872241889896
+    second: sangue_tela_2_16
+  - first:
+      213: 3264859550634311742
+    second: sangue_tela_2_17
+  - first:
+      213: -7380878881834563700
+    second: sangue_tela_2_18
+  - first:
+      213: 2925742786736925913
+    second: sangue_tela_2_19
+  - first:
+      213: 2652948191678830894
+    second: sangue_tela_2_20
+  - first:
+      213: -4290368553802597618
+    second: sangue_tela_2_21
+  - first:
+      213: 1481351965363860656
+    second: sangue_tela_2_22
+  - first:
+      213: -6595603186776727575
+    second: sangue_tela_2_23
+  - first:
+      213: 2345335921787857449
+    second: sangue_tela_2_24
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 58
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sangue_tela_2_0
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 252
+        width: 30
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43fe096e981968f00800000000000000
+      internalID: 1118741578912952116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_1
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 204
+        width: 116
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c64a5557a60fd240800000000000000
+      internalID: 4818577442071004872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_2
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 264
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcbba6005fdf49a10800000000000000
+      internalID: 1915434970255113165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_3
+      rect:
+        serializedVersion: 2
+        x: 409
+        y: 38
+        width: 71
+        height: 232
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 441e0647920c139e0800000000000000
+      internalID: -1643321104734822076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_4
+      rect:
+        serializedVersion: 2
+        x: 314
+        y: 235
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71f8ca5776a2ef9d0800000000000000
+      internalID: -2738704899550441705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_5
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 214
+        width: 26
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 172c066e71ec5d540800000000000000
+      internalID: 5032154760701067889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_6
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 221
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92592d88fbc25dbe0800000000000000
+      internalID: -1453206103611239127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_7
+      rect:
+        serializedVersion: 2
+        x: 375
+        y: 210
+        width: 33
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4320dce921b434870800000000000000
+      internalID: 8665852651336696372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_8
+      rect:
+        serializedVersion: 2
+        x: 262
+        y: 198
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 532125f14710cc0f0800000000000000
+      internalID: -1095499011104566731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_9
+      rect:
+        serializedVersion: 2
+        x: 345
+        y: 206
+        width: 18
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c39df419b2508b710800000000000000
+      internalID: 1709121743266765116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_10
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 202
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91409706503a74cc0800000000000000
+      internalID: -3726830923137088487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_11
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 208
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41939b5a650668f60800000000000000
+      internalID: 8036216510353062164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_12
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 195
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3903f1b2feb5f4c0800000000000000
+      internalID: -4254284323404707524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_13
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 187
+        width: 23
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a2d12c7f288912c0800000000000000
+      internalID: -4460384218406333783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_14
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 174
+        width: 20
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a2a40b16a2a80300800000000000000
+      internalID: 218603416229028515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_15
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 157
+        width: 15
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f232ae114af9cb360800000000000000
+      internalID: 7186794632400479023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_16
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 177
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8620c00c491fe5120800000000000000
+      internalID: 2404624872241889896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_17
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 165
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e30891d967c1f4d20800000000000000
+      internalID: 3264859550634311742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_18
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 163
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c87811633c9d19990800000000000000
+      internalID: -7380878881834563700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_19
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 160
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dcad9330935a9820800000000000000
+      internalID: 2925742786736925913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_20
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 115
+        width: 41
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e29188c035a21d420800000000000000
+      internalID: 2652948191678830894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_21
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 123
+        width: 30
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0bf61b188c8574c0800000000000000
+      internalID: -4290368553802597618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_22
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 123
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b4f6d293c1de8410800000000000000
+      internalID: 1481351965363860656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_23
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 128
+        width: 12
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ef1dbcb8d5b774a0800000000000000
+      internalID: -6595603186776727575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sangue_tela_2_24
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 88
+        width: 38
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92ae021489e4c8020800000000000000
+      internalID: 2345335921787857449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      sangue_tela_2_0: 1118741578912952116
+      sangue_tela_2_1: 4818577442071004872
+      sangue_tela_2_10: -3726830923137088487
+      sangue_tela_2_11: 8036216510353062164
+      sangue_tela_2_12: -4254284323404707524
+      sangue_tela_2_13: -4460384218406333783
+      sangue_tela_2_14: 218603416229028515
+      sangue_tela_2_15: 7186794632400479023
+      sangue_tela_2_16: 2404624872241889896
+      sangue_tela_2_17: 3264859550634311742
+      sangue_tela_2_18: -7380878881834563700
+      sangue_tela_2_19: 2925742786736925913
+      sangue_tela_2_2: 1915434970255113165
+      sangue_tela_2_20: 2652948191678830894
+      sangue_tela_2_21: -4290368553802597618
+      sangue_tela_2_22: 1481351965363860656
+      sangue_tela_2_23: -6595603186776727575
+      sangue_tela_2_24: 2345335921787857449
+      sangue_tela_2_3: -1643321104734822076
+      sangue_tela_2_4: -2738704899550441705
+      sangue_tela_2_5: 5032154760701067889
+      sangue_tela_2_6: -1453206103611239127
+      sangue_tela_2_7: 8665852651336696372
+      sangue_tela_2_8: -1095499011104566731
+      sangue_tela_2_9: 1709121743266765116
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -32,6 +32,20 @@ namespace UltimaLinha.Salas
         public AudioClip stingClip;
         public float tickerSpeed = 140f;
         public float minSeconds = 3.5f;
+        [Tooltip("Manchas de sangue seco por cima da página (finais violentos). Sem textura, não aparecem.")]
+        public UnityEngine.UI.RawImage bloodStains;
+        public Texture bloodTexture;
+        [Tooltip("Sangue em volta da página, na mesa escura (de leve).")]
+        public UnityEngine.UI.RawImage bloodBackground;
+
+        /// <summary>Liga as manchas de sangue escuro na próxima notícia.</summary>
+        public void SetBlood(bool on)
+        {
+            // só com a arte (jornal_manchas, sangue_tela_N); sem ela, nada
+            if (bloodStains && on && !bloodStains.texture && bloodTexture) bloodStains.texture = bloodTexture;
+            if (bloodStains) bloodStains.enabled = on && bloodStains.texture;
+            if (bloodBackground) bloodBackground.enabled = on && bloodBackground.texture;
+        }
 
         public bool IsOpen { get; private set; }
 

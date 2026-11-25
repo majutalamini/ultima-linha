@@ -103,6 +103,9 @@ namespace UltimaLinha.Cenario1
 
         public void Soltar() => clipe = null;
 
+        /// <summary>Tem esse clipe extra (com quadros)? Para usar animações novas só quando a folha já foi cortada.</summary>
+        public bool Tem(string nome) => Array.Exists(extras ?? Array.Empty<ClipePixel>(), c => c.nome == nome && c.quadros != null && c.quadros.Length > 0);
+
         /// <summary>Quem ouve olha para quem fala; quem fala olha para o Kai (ou, se for o Kai, para o mais perto).</summary>
         PersonagemPixel AlvoDaConversa()
         {

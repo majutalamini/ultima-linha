@@ -169,9 +169,10 @@ namespace Platformer.Mechanics
                     }
                     else
                     {
-                        //We are airborne, but hit something, so cancel vertical up and horizontal velocity.
-                        velocity.x *= 0;
-                        velocity.y = Mathf.Min(velocity.y, 0);
+                        // No ar, batendo em algo: parede só corta o horizontal e teto só corta a subida.
+                        // (Antes qualquer batida zerava a subida: pular encostado numa caixa cancelava o pulo.)
+                        if (currentNormal.y < -0.5f) velocity.y = Mathf.Min(velocity.y, 0);
+                        else velocity.x = 0;
                     }
                     //remove shellDistance from actual move distance.
                     var modifiedDistance = hitBuffer[i].distance - shellRadius;

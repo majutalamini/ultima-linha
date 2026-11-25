@@ -430,6 +430,20 @@ namespace UltimaLinha.EditorTools
         }
 
         /// <summary>Alavanca do painel (começa abaixada). Reaproveita a arte do Cenário 1.</summary>
+        /// <summary>Os respingos de sangue na tela (sangue_tela_1..4, do Blender), para o SangueTela.</summary>
+        public static Sprite[] SangueNaTela()
+        {
+            var lista = new List<Sprite>();
+            for (int i = 1; i <= 4; i++)
+            {
+                string path = $"{Paineis4a7}/sangue_tela_{i}.png";
+                ConfigureSprite(path, new Vector2(0.5f, 0.5f), PixelArtImporter.Ppu, 512, FilterMode.Point);
+                var sp = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sp) lista.Add(sp);
+            }
+            return lista.ToArray();
+        }
+
         public static PowerLever BuildPowerLever(Transform parent, int index, float xPx, float surfacePy, AudioSource sfx, AudioClip pull)
         {
             var root = new GameObject($"Alavanca{index + 1}");

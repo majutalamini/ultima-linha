@@ -19,7 +19,7 @@ namespace UltimaLinha.EditorTools
     [InitializeOnLoad]
     public static class Cenario6SceneBuilder
     {
-        const int BuildVersion = 10; // aumente para forçar a cena a ser recriada automaticamente
+        const int BuildVersion = 14; // aumente para forçar a cena a ser recriada automaticamente
         const string ScenePath = "Assets/Scenes/Cenario6.unity";
         const string Art6 = "Assets/Art/Cenario6";
 
@@ -170,7 +170,7 @@ namespace UltimaLinha.EditorTools
             var train = BuildTrain(core.world);
             dir.train = train.transform;
             dir.trainLight = train.transform.Find("Farol").GetComponent<SpriteRenderer>();
-            dir.trainY = Y(Floor) - 0.3f;
+            dir.trainY = Y(Floor) + 2f / PixelArtImporter.Ppu; // as rodas em cima dos trilhos (topo do trilho)
             dir.trainSpeed = 22f;
             dir.trainSource = Source(core.audioRoot, "TremQueVem", null);
             dir.hornClip = Clip("trem_buzina");
@@ -178,6 +178,15 @@ namespace UltimaLinha.EditorTools
             dir.hitClip = Clip2("tranco");
             dir.timerText = core.ui.timer;
             dir.redTint = core.ui.redTint;
+            // final do atropelamento: o mesmo jornal dos finais do Cenário 7
+            var canvas = core.ui.dialogue.transform.root;
+            var news = Cenario7SceneBuilder.BuildNews(canvas, fonts, core.voice);
+            var fim = canvas.Find("Fim");
+            if (fim) news.transform.SetSiblingIndex(fim.GetSiblingIndex()); // acima do preto, abaixo do "FIM"
+            dir.news = news;
+            dir.siren = Source(core.audioRoot, "Sirene", null);
+            dir.ambulanceClip = Clip("sirene_ambulancia");
+            dir.bloodScreen = SangueNaTela();
             dir.ambience = ambience;
             dir.alarm = alarm;
             dir.sfx = sfx;
@@ -187,8 +196,8 @@ namespace UltimaLinha.EditorTools
             dir.timeoutClip = Clip2("tranco");
 
             dir.intro = Lines(
-                ("kai", "<i>Corredor de serviço. O painel de tração, com o encaixe vazio.</i>"),
-                ("kai", "<i>A alavanca que estava no bolso dele ainda está comigo. É isso que faltava para o trem andar.</i>"));
+                ("kai", "<i>Corredor de serviço. O painel de tração está ali na parede.</i>"),
+                ("kai", "<i>Preciso ativar a alavanca para o trem andar.</i>"));
             dir.inserted = Lines(
                 ("kai", "<i>O metrô está ligando. Dá para sentir no chão.</i>"),
                 ("kai", "<i>E o painel marcou um tempo. Pouco tempo.</i>"),
@@ -197,7 +206,7 @@ namespace UltimaLinha.EditorTools
             dir.firstCrush = Lines(("kai", "<i>As anteparas estão fechando no ritmo do alarme. Eu preciso passar na hora que a luz fica verde.</i>"));
             dir.timeout = Lines(("kai", "<i>...De novo. Eu preciso correr mais rápido.</i>"));
             dir.firstFall = Lines(("kai", "<i>Andando eu não alcanço o outro lado. Preciso correr e pular.</i>"));
-            dir.doorBefore = Lines(("kai", "<i>O metrô ainda não está pronto. Preciso encaixar a alavanca no painel.</i>"));
+            dir.doorBefore = Lines(("kai", "<i>O metrô ainda não está pronto. Preciso ativar a alavanca no painel.</i>"));
             dir.boarding = Lines(
                 ("kai", "<i>O metrô. O mesmo vagão do começo.</i>"),
                 ("kai", "<i>Falta pouco.</i>"));
@@ -222,17 +231,49 @@ namespace UltimaLinha.EditorTools
             // o chão: um pedaço entre cada buraco
             var velho = core.solids.Find("Chao");
             if (velho) UnityEngine.Object.DestroyImmediate(velho.gameObject);
+            PixelSprite("c6_trilho", new Vector2(0f, 1f), 128);
+            PixelSprite("c6_trilho_suspenso", new Vector2(0f, 1f), 128);
+            var trilhos = new GameObject("Trilhos").transform;
+            trilhos.SetParent(root, false);
+            var sprTrilho = Load(Paineis4a7, "c6_trilho");
+            var sprSuspenso = Load(Paineis4a7, "c6_trilho_suspenso");
+            void TrilhoTrecho(string nome, Sprite spr, float x0u, float x1u, int ordem, Color cor)
+            {
+                if (x1u <= x0u) return;
+                float passo = spr ? spr.bounds.size.x : 116f * u;
+                float altura = spr ? spr.bounds.size.y : 24f * u;
+                var seg = new GameObject(nome).transform;
+                seg.SetParent(trilhos, false);
+                var maskGo = new GameObject("Corte");
+                maskGo.transform.SetParent(seg, false);
+                maskGo.transform.position = new Vector3((x0u + x1u) / 2f, chao + 2f * u - altura / 2f, 0f);
+                maskGo.transform.localScale = new Vector3((x1u - x0u) / 0.08f, (altura + 4f * u) / 0.08f, 1f);
+                var mk = maskGo.AddComponent<SpriteMask>();
+                mk.sprite = Spr("pixel");
+                mk.isCustomRangeActive = true;
+                mk.backSortingOrder = ordem - 1;
+                mk.frontSortingOrder = ordem;
+                for (float x = x0u; x < x1u; x += passo)
+                {
+                    var tr = SpriteObj("Peca", seg, spr, new Vector3(x, chao + 2f * u, 0f), ordem);
+                    tr.color = cor;
+                    tr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+                }
+            }
             float ini = 0f;
             int k = 0;
             foreach (var p in Pits)
             {
                 Box("Chao" + (++k), core.solids, X((ini + p.x0) / 2f), chao - 0.5f, X(p.x0 - ini), 1f, oneWay: false);
+                TrilhoTrecho("TrilhoChao" + k, sprTrilho, X(ini), X(p.x0), -56, tom);
+                // o buraco rasga o passadiço inteiro (de 50 px acima dos pés até o fundo), com faixas de aviso nas bordas
+                var b = SpriteObj("Buraco" + k, root, Load(Paineis4a7, "c6_buraco"), new Vector3(X((p.x0 + p.x1) / 2f), chao + 50f * u, 0f), -58);
+                b.color = Color.white;
+                TrilhoTrecho("TrilhoVao" + k, sprSuspenso, X(p.x0), X(p.x1), -54, new Color(0.65f, 0.63f, 0.65f, 1f));
                 ini = p.x1;
-                // o buraco desenhado: começa na base da parede (37 px acima da linha dos pés) e corta a plataforma
-                var b = SpriteObj("Buraco" + k, root, Load(Paineis4a7, "c6_buraco"), new Vector3(X((p.x0 + p.x1) / 2f), chao + 37f * u, 0f), -60);
-                b.transform.localScale = new Vector3((p.x1 - p.x0) / 100f / (238f * u), 1f, 1f);
             }
             Box("Chao" + (++k), core.solids, X((ini + W) / 2f), chao - 0.5f, X(W - ini), 1f, oneWay: false);
+            TrilhoTrecho("TrilhoChao" + k, sprTrilho, X(ini), X(W), -56, tom);
 
             SpriteRenderer Peca(string nome, string arte, float xPx, float baseY, int ordem = 3)
             {

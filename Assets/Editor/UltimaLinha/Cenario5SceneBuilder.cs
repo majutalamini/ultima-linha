@@ -21,7 +21,7 @@ namespace UltimaLinha.EditorTools
     [InitializeOnLoad]
     public static class Cenario5SceneBuilder
     {
-        const int BuildVersion = 8; // aumente para forçar a cena a ser recriada automaticamente
+        const int BuildVersion = 11; // aumente para forçar a cena a ser recriada automaticamente
         const string ScenePath = "Assets/Scenes/Cenario5.unity";
         const string Art5 = "Assets/Art/Cenario5";
 
@@ -36,7 +36,7 @@ namespace UltimaLinha.EditorTools
         // o corpo: um passageiro do C0 deitado (Ferramentas/Cenario5/corpo.py, 178 x 55 px; a cabeça, 40 px, à direita)
         // o chefe pendurado: a corda sai de baixo do cano do teto (RopeY) bem em cima de BodyX; a poça e a cadeira no chão
         const float RopeY = 94.8f, PoolDx = 7f, ChairDx = -102f, BloodX0 = 2440f, BloodX1 = 2580f;
-        const float PlateY = 383f, KeyY = 620f, DrawerTopY = 600f, DrawerDx = 3.5f; // plaquinhas e topo da 3ª gaveta dos arquivos pintados
+        const float PlateY = 383f, KeyY = 626f, DrawerTopY = 600f, DrawerDx = 3.5f; // plaquinhas e topo da 3ª gaveta dos arquivos pintados
         static readonly (string id, string label, float x0, float x1)[] Cabinets =
         {
             ("arquivoA", "ADMISSÕES", 1320f, 1490f),
@@ -130,6 +130,13 @@ namespace UltimaLinha.EditorTools
             chair.color = tomCena;
             var hanged = SpriteObj("ChefeEnforcado", body.transform, Load(Paineis4a7, "enforcado"), new Vector3(X(BodyX), Y(RopeY), 0f), 4);
             hanged.color = tomCena;
+            // a corda (Blender): trançada, amarrada no cano, com o nó atrás da nuca; o corpo só tem o laço do pescoço
+            ConfigureSprite($"{Paineis4a7}/c5_corda.png", new Vector2(0.5f, 1f), PixelArtImporter.Ppu, 256, FilterMode.Point);
+            var corda = SpriteObj("Corda", hanged.transform, Load(Paineis4a7, "c5_corda"), hanged.transform.position, 5);
+            corda.color = tomCena;
+            // pegadas de sangue saindo da poça para a direita, cada vez mais fracas
+            ConfigureSprite($"{Paineis4a7}/sangue_pegadas.png", new Vector2(0f, 0.5f), PixelArtImporter.Ppu, 256, FilterMode.Point);
+            SpriteObj("PegadasDeSangue", body.transform, Load(Paineis4a7, "sangue_pegadas"), new Vector3(X(BodyX + PoolDx) + 1.0f, Y(Floor) + 0.02f, 0f), 2);
             var crossing = body.gameObject.AddComponent<BodyCrossing>();
             crossing.player = player;
             crossing.x0 = X(BloodX0);
@@ -149,7 +156,7 @@ namespace UltimaLinha.EditorTools
             body.first = Lines(
                 ("kai", "<i>A corda, a cadeira caída... era para parecer que ele mesmo fez isso.</i>"),
                 ("kai", "<i>Mas no pescoço, por baixo da corda, tem marcas roxas. De dedos.</i>"),
-                ("kai", "<i>No bolso dele, uma alavanca de ferro. A que faltava no painel lá embaixo.</i>"),
+                ("kai", "<i>No bolso dele, uma alavanca de ferro. De painel de tração, das que liberam os trilhos do túnel.</i>"),
                 ("kai", "<i>E esse recorte...</i>"),
                 ("kai", "<i>Não. Eu lembro da discussão. Eu lembro da mesa. Eu lembro das minhas mãos.</i>"),
                 ("kai", "<i>Foi o que eu fiz.</i>"));
@@ -185,7 +192,7 @@ namespace UltimaLinha.EditorTools
                 var anim = open.AddComponent<GavetaAbrindo>();
                 anim.frente = frente.transform;
                 anim.dentro = dentro.transform;
-                anim.saida = 10f / PixelArtImporter.Ppu;
+                anim.saida = 30f / PixelArtImporter.Ppu; // a gaveta nova tem 34 px de pastas: abre o bastante para ver dentro
                 anim.pixel = 1f / PixelArtImporter.Ppu;
                 open.SetActive(false);
                 spot.openVisual = open;
@@ -209,10 +216,12 @@ namespace UltimaLinha.EditorTools
 
             // a chave na gaveta aberta: aparece quando o Kai abre o arquivo de demissões; E pega
             var keySpot = BuildSpot(spots, "chave", keyCabX, Floor, 2.75f, 1.1f);
-            var keyGlow = SpriteObj("Brilho", keySpot.transform, Spr("brilho"), new Vector3(X(keyCabX), Y(KeyY), 0f), 3);
+            var keyGlow = SpriteObj("Brilho", keySpot.transform, Spr("brilho"), new Vector3(X(keyCabX + DrawerDx), Y(KeyY), 0f), 3);
             keyGlow.color = new Color(1f, 0.85f, 0.5f, 0.45f);
             keyGlow.transform.localScale = Vector3.one * 0.45f;
-            SpriteObj("Chave", keySpot.transform, Load(Art5, "chave"), new Vector3(X(keyCabX), Y(KeyY), 0f), 4);
+            // a chave de latão pequena (Blender), deitada no vão da gaveta, na frente das pastas
+            ConfigureSprite($"{Paineis4a7}/c5_chave.png", new Vector2(0.5f, 0.5f), PixelArtImporter.Ppu, 64, FilterMode.Point);
+            SpriteObj("Chave", keySpot.transform, Load(Paineis4a7, "c5_chave"), new Vector3(X(keyCabX + DrawerDx), Y(KeyY), 0f), 4);
 
             // ---------- Souta e Ren ----------
             var souta = BuildNpc("Souta", "souta", 450f, Floor, 3.55f, player.transform);

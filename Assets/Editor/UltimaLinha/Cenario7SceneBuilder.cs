@@ -21,7 +21,7 @@ namespace UltimaLinha.EditorTools
     [InitializeOnLoad]
     public static class Cenario7SceneBuilder
     {
-        const int BuildVersion = 12; // aumente para forçar a cena a ser recriada automaticamente
+        const int BuildVersion = 22; // aumente para forçar a cena a ser recriada automaticamente
         const string ScenePath = "Assets/Scenes/Cenario7.unity";
         const string Art7 = "Assets/Art/Cenario7";
 
@@ -30,8 +30,11 @@ namespace UltimaLinha.EditorTools
         const float PePx = 540f;
         // a parede da direita fica antes do Ren: o Kai não passa dele nem chega na beira (só nas cenas do final)
         const float W = 2150f, Floor = 850f, LWall = 60f, RWall = 880f;
-        // EdgeX: a quina da plataforma na linha dos pés (o topo é desenhado em perspectiva; mais à direita já é a vala)
-        const float EdgeX = 985f, RenX = 925f, SoutaX = 705f, TunnelX = 1630f;
+        // EdgeX: a quina da plataforma na linha dos pés (o topo é desenhado em perspectiva; mais à direita já é a vala).
+        // Medido nas fotos do jogo (era 985: o Kai mergulhava por cima do chão; 1140 já o punha no vazio).
+        // Ren e Souta mais para a esquerda: o Ren não fica na beirada nem dentro do Kai quando ele vai se jogar.
+        const float TrilhoAbaixo = 2.0f; // o trem nasce no chão do túnel, nos trilhos pintados (antes nascia no meio da boca, flutuando)
+        const float EdgeX = 1040f, RenX = 800f, SoutaX = 320f, TunnelX = 1630f;
         const float PitPy = 991f; // os trilhos, logo abaixo da beirada
         static readonly (float x, float w)[] Tubes = { (590f, 400f), (1590f, 400f) }; // as pintadas
 
@@ -135,19 +138,33 @@ namespace UltimaLinha.EditorTools
             // a vala é funda: o fundo dos trilhos some no escuro (quem cai desaparece; só se ouve a batida)
             ConfigureSprite($"{Paineis4a7}/c7_vala_escura.png", new Vector2(0f, 1f), PixelArtImporter.Ppu, 1024, FilterMode.Point);
             var vala = SpriteObj("ValaEscura", core.world, Load(Paineis4a7, "c7_vala_escura"),
-                new Vector3(575f / PixelArtImporter.Ppu, Y(Floor) + (PePx - 552f) / PixelArtImporter.Ppu, 0f), 30);
+                new Vector3(575f / PixelArtImporter.Ppu, Y(Floor) + (PePx - 552f) / PixelArtImporter.Ppu, 0f), 12);
 
-            // a frente do trem que sai do túnel (final em que o Kai se joga nos trilhos)
+            // máscara exata do túnel e da vala dos trilhos: o trem nunca passa por cima da plataforma, da parede nem dos personagens
+            ConfigureSprite($"{Paineis4a7}/c7_tunel_mascara.png", Vector2.zero, PixelArtImporter.Ppu, 4096, FilterMode.Point);
+            var tunelMaskGo = new GameObject("MascaraTunel");
+            tunelMaskGo.transform.SetParent(core.world, false);
+            tunelMaskGo.transform.position = new Vector3(0f, Y(Floor) - (650f - PePx) / PixelArtImporter.Ppu, 0f);
+            var tunelMask = tunelMaskGo.AddComponent<SpriteMask>();
+            tunelMask.sprite = Load(Paineis4a7, "c7_tunel_mascara");
+            tunelMask.isCustomRangeActive = true;
+            tunelMask.backSortingOrder = 13;
+            tunelMask.frontSortingOrder = 19;
+
+            // a frente do trem que sai do túnel nos trilhos (dentro da máscara do túnel/vala, nunca por cima do cenário)
+            var tremPos = new Vector3(945f / PixelArtImporter.Ppu, Y(Floor) + (PePx - 486f) / PixelArtImporter.Ppu, 0f);
             ConfigureSprite($"{Paineis4a7}/c7_trem_frente.png", new Vector2(0.5f, 0f), PixelArtImporter.Ppu, 256, FilterMode.Point);
-            var trainFront = SpriteObj("TremDeFrente", core.world, Load(Paineis4a7, "c7_trem_frente"), new Vector3(X(TunnelX), Y(600f), 0f), 62);
+            var trainFront = SpriteObj("TremDeFrente", core.world, Load(Paineis4a7, "c7_trem_frente"), tremPos, 15);
             trainFront.color = Color.white; // a arte já vem com as cores escuras do vagão do Cenário 6
+            trainFront.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
             var lights = new List<SpriteRenderer>();
             foreach (var lx in new[] { -56f, 55f })
             {
-                var l = SpriteObj("FarolFrente", trainFront.transform, Spr("brilho"), Vector3.zero, 63);
+                var l = SpriteObj("FarolFrente", trainFront.transform, Spr("brilho"), Vector3.zero, 16);
                 l.transform.localPosition = new Vector3(lx / PixelArtImporter.Ppu, 52f / PixelArtImporter.Ppu, 0f);
                 l.transform.localScale = Vector3.one * 0.45f;
                 l.color = new Color(1f, 0.96f, 0.85f, 0.9f);
+                l.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
                 lights.Add(l);
             }
             trainFront.gameObject.SetActive(false);
@@ -159,11 +176,14 @@ namespace UltimaLinha.EditorTools
             pool.gameObject.SetActive(false);
             var spatter = SpriteObj("RespingosDoSouta", core.world, Load(Paineis4a7, "c7_sangue_respingo"), new Vector3(X(SoutaX), Y(Floor) + 0.1f, 0f), 4);
             spatter.gameObject.SetActive(false);
+            // sangue escuro, quase preto no escuro da plataforma (o vermelho vivo parecia tinta)
+            pool.color = spatter.color = new Color(0.55f, 0.36f, 0.34f, 1f);
 
-            // farol do trem (sai do túnel à direita)
-            var head = SpriteObj("FarolDoTrem", core.world, Spr("brilho"), new Vector3(X(TunnelX), Y(609f), 0f), 60);
+            // farol do trem (sai do túnel à direita, dentro da máscara do túnel)
+            var head = SpriteObj("FarolDoTrem", core.world, Spr("brilho"), tremPos, 17);
             head.color = new Color(1f, 0.96f, 0.85f, 0f);
             head.transform.localScale = Vector3.one * 0.3f;
+            head.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
 
             // interface do final: a escolha e o plantão do telejornal
             var canvas = core.ui.dialogue.transform.root;
@@ -186,8 +206,19 @@ namespace UltimaLinha.EditorTools
             dir.muzzleFlash = muzzle;
             dir.headlight = head;
             dir.trainFront = trainFront.transform;
-            dir.trainFrontY = Y(600f);
+            dir.trainFrontY = tremPos.y;
             dir.trainFrontEndY = Y(Floor) - 3.2f;
+            dir.trainFrameScale = 1.12f; // cabe inteiro na boca do túnel e na vala dos trilhos, sem invadir a plataforma
+            // o trem de verdade (Blender, Ferramentas/Briefs/trem_pixel.py): quadros em perspectiva, pivô no ponto de fuga
+            var quadrosTrem = new List<Sprite>();
+            for (int i = 0; i < 64; i++)
+            {
+                string q = $"{Art7}/Trem/trem_{i:00}.png";
+                if (!File.Exists(q)) break;
+                ConfigureSprite(q, new Vector2(0.5f, 0.57f), PixelArtImporter.Ppu / 2f, 512, FilterMode.Point);
+                quadrosTrem.Add(AssetDatabase.LoadAssetAtPath<Sprite>(q));
+            }
+            dir.trainFrames = quadrosTrem.ToArray();
             dir.bloodPool = pool;
             dir.bloodSpatter = spatter;
             dir.trenchDark = vala;
@@ -199,6 +230,7 @@ namespace UltimaLinha.EditorTools
             dir.flash = core.ui.redTint;
             dir.choice = choice;
             dir.news = news;
+            dir.bloodScreen = SangueNaTela();
             dir.ambience = ambience;
             dir.sfx = sfx;
             dir.trainRumble = rumble;
@@ -233,12 +265,16 @@ namespace UltimaLinha.EditorTools
             dir.choiceOptions = new[] { "Acabar com eles", "Acabar comigo" };
             dir.choiceNotes = new[] { "Ninguém mais vai me acusar.", "Isso termina comigo." };
 
+            dir.fightSeconds = 8.5f;
             dir.othersStart = Lines(
                 ("kai", "Chega."),
                 ("ren", "Kai...? O que você vai...?"));
             dir.soutaPanic = Lines(
                 ("souta", "REN!"),
                 ("souta", "Você empurrou ele! Eu ouvi... eu ouvi ele bater lá embaixo!"),
+                ("souta", "Não... o trem! O trem está vindo! REN! LEVANTA!"));
+            dir.soutaAfterTrain = Lines(
+                ("souta", "Você... você matou ele."),
                 ("souta", "Fica longe de mim! Para, Kai! Eu atiro!"));
             dir.fightLines = Lines(("kai", "<i>Ele não vai atirar. Não em mim.</i>"));
             dir.fightWon = Lines(("souta", "Me solta! Kai, me solta!"));
@@ -382,7 +418,7 @@ namespace UltimaLinha.EditorTools
 
         /// <summary>A notícia dos finais como uma página de jornal em cima de uma mesa escura: nome do jornal, data,
         /// manchete, foto em meio-tom com legenda, o texto em duas colunas e um quadro no pé da página.</summary>
-        static NewsView BuildNews(Transform root, Fonts fonts, AudioSource voice)
+        internal static NewsView BuildNews(Transform root, Fonts fonts, AudioSource voice)
         {
             var rt = Stretch("Jornal", root);
             var group = rt.gameObject.AddComponent<CanvasGroup>();
@@ -390,6 +426,14 @@ namespace UltimaLinha.EditorTools
             group.blocksRaycasts = false;
             var view = rt.gameObject.AddComponent<NewsView>();
             Img(Stretch("Mesa", rt), new Color(0.035f, 0.03f, 0.028f, 1f));
+            // sangue em volta da página, na mesa (finais violentos): a arte sangue_tela_4, se houver
+            var sangueMesa = Stretch("SangueNaMesa", rt).gameObject.AddComponent<RawImage>();
+            var telas = SangueNaTela();
+            if (telas.Length > 0) sangueMesa.texture = telas[telas.Length - 1].texture;
+            sangueMesa.raycastTarget = false;
+            sangueMesa.color = new Color(0.8f, 0.7f, 0.7f, 0.55f);
+            sangueMesa.enabled = false;
+            view.bloodBackground = sangueMesa;
             var tinta = new Color(0.1f, 0.09f, 0.08f, 1f);
             var tintaClara = new Color(0.28f, 0.26f, 0.23f, 1f);
 
@@ -458,6 +502,16 @@ namespace UltimaLinha.EditorTools
             quadroTexto.textWrappingMode = TextWrappingModes.Normal;
             quadroTexto.lineSpacing = 6;
             Linha("FioRodape", 40, 990, 1180, 2);
+
+            // manchas de sangue seco por cima de tudo na página (ligadas pelo diretor nos finais violentos)
+            var manchas = Stretch("ManchasDeSangue", pagina).gameObject.AddComponent<RawImage>();
+            manchas.raycastTarget = false;
+            manchas.color = new Color(0.75f, 0.7f, 0.68f, 0.32f); // translúcido para não atrapalhar a leitura do jornal
+            if (File.Exists(Art7 + "/jornal_manchas.png"))
+                ConfigureSprite(Art7 + "/jornal_manchas.png", new Vector2(0.5f, 0.5f), PixelArtImporter.Ppu, 1024, FilterMode.Point);
+            manchas.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(Art7 + "/jornal_manchas.png"); // sem a arte, o NewsView desenha na hora
+            manchas.enabled = false;
+            view.bloodStains = manchas;
 
             var hint = Label("Continuar", rt, "ESPAÇO  ›  continuar", fonts.sans, 18, Muted, 1605, 1010, 300, 28);
             hint.alignment = TextAlignmentOptions.TopRight;

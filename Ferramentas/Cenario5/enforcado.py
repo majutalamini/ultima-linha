@@ -35,6 +35,8 @@ SAPATO_Y0 = 211                   # dos sapatos para baixo
 TORNOZELO_X = 16                  # onde o sapato gira
 PE_GIRO = 32                      # graus, ponta para baixo
 
+# a corda do teto até o nó é o sprite c5_corda (feito no Blender); aqui fica só o laço em volta do pescoço
+CORDA_SEPARADA = True
 CORDA = [(52, 43, 31), (88, 75, 54), (114, 98, 71)]   # sombra, meio, luz
 
 
@@ -77,20 +79,25 @@ def tira_pasta(a):
 
 
 def tomba_cabeca(a):
-    """Cabeça caída para frente (o corpo olha para a direita): desliza as linhas de cima para a direita e um pouco
-    para baixo, como se o pescoço dobrasse."""
+    """Cabeça caída para frente (o corpo olha para a direita): gira a cabeça sobre a base do pescoço para apoiar
+    naturalmente na curvatura do laço da corda."""
     a = a.copy()
-    cab = a[:CABECA_Y1 + 1].copy()
-    a[:CABECA_Y1 + 1] = 0
-    for y in range(CABECA_Y1 + 1):
-        dx = int(round((CABECA_Y1 - y) * 0.13))
-        ny = y + 2
-        row = np.roll(cab[y], dx, axis=0)
-        if dx:
-            row[:dx] = 0
-        if ny <= CABECA_Y1 + 2:
-            m = row[:, 3] > 0
-            a[ny][m] = row[m]
+    h, w = a.shape[:2]
+    cab = a[:CABECA_Y1 + 2].copy()
+    a[:CABECA_Y1 + 2] = 0
+    # gira ~11 graus para a frente em volta da nuca/base do pescoço
+    T = 96
+    tela = np.zeros((T, T, 4), np.uint8)
+    piv_x, piv_y = 20, CABECA_Y1
+    ox, oy = T // 2 - piv_x, T // 2 - piv_y
+    tela[oy:oy + cab.shape[0], ox:ox + cab.shape[1]] = cab
+    g = np.array(Image.fromarray(tela, "RGBA").rotate(-11, resample=Image.NEAREST, center=(T // 2, T // 2)))
+    ys, xs = np.nonzero(g[..., 3] > 0)
+    for y, x in zip(ys, xs):
+        ny = y - T // 2 + piv_y + 2
+        nx = x - T // 2 + piv_x + 1
+        if 0 <= ny < h and 0 <= nx < w:
+            a[ny, nx] = g[y, x]
     return a
 
 
@@ -169,26 +176,28 @@ def main():
     # o nó atrás da nuca e a corda subindo reta até o cano
     no_x = ox + 15
     no_y = oy + PESCOCO_Y - 2
-    for y in range(0, no_y + 1):
+    print(f"nó em y={no_y}")
+    for y in (range(0) if CORDA_SEPARADA else range(0, no_y + 1)):
         corda_px(tela, no_x, y, y)
         if tela[y, no_x + 1, 3] == 0:
             tela[y, no_x + 1] = (*CORDA[0], 255)      # lado da sombra
     # amarração no cano: umas voltas de corda bem embaixo dele
-    for y in range(0, CANO_BAIXO - CANO_TOPO + 1):
+    for y in (range(0) if CORDA_SEPARADA else range(0, CANO_BAIXO - CANO_TOPO + 1)):
         for xx in range(no_x - 3, no_x + 5):
             tela[y, xx] = (*CORDA[2 if (xx + y) % 3 == 0 else (0 if y == CANO_BAIXO - CANO_TOPO else 1)], 255)
     # o nó (um bolo de corda) e o laço em volta do pescoço, por cima do corpo
-    for dy in range(-2, 3):
+    for dy in (range(0) if CORDA_SEPARADA else range(-2, 3)):
         for dx in range(-2, 3):
             if abs(dx) + abs(dy) <= 3:
                 tela[no_y + dy, no_x + dx] = (*CORDA[0 if (dx + dy) % 2 else 1], 255)
-    tela[no_y - 1, no_x] = (*CORDA[2], 255)
-    py = oy + PESCOCO_Y
-    linha = np.nonzero(tela[py, :, 3] > 0)[0]
-    for x in range(no_x, linha.max() + 1):
-        if tela[py, x, 3] > 0:
-            tela[py, x] = (*CORDA[1 if x % 3 else 2], 255)
-            tela[py + 1, x] = (*CORDA[0], 255)
+    if not CORDA_SEPARADA:
+        tela[no_y - 1, no_x] = (*CORDA[2], 255)
+        py = oy + PESCOCO_Y
+        linha = np.nonzero(tela[py, :, 3] > 0)[0]
+        for x in range(no_x, linha.max() + 1):
+            if tela[py, x, 3] > 0:
+                tela[py, x] = (*CORDA[1 if x % 3 else 2], 255)
+                tela[py + 1, x] = (*CORDA[0], 255)
 
     Image.fromarray(tela, "RGBA").save(os.path.join(SAIDA, "enforcado.png"))
     print(f"enforcado {W}x{H}: pivô no topo, corda em x={no_x} (meio da imagem em {W / 2:.1f}); corpo de {ch}px; "
